@@ -62,7 +62,7 @@ Report back to the user:
 
 `analyze_get_report_export` (`reportDownloadId`). Branch on `status`:
 
-- `Generated` — return `fileURL`. It's a short-lived presigned link — remind the user it expires. An optional `fileName` override (same 3–218 char charset) can be passed here to rename the download.
+- `Generated` — return `fileURL`. It's a short-lived presigned link — remind the user it expires. An optional `fileName` override (same 3–218 char charset) can be passed here to rename the download. Links are served from `downloads.lumar.io` (older exports may still link to `*.s3.amazonaws.com`); if you download it yourself from a sandbox that only allows approved domains, that host has to be on its allowlist.
 - `Generating` (or `Draft`) — tell them it's still in progress; suggest trying again in 30 s.
 - There is **no `Failed` status** — if an export sits in `Generating` unusually long, offer a narrower filter (or a smaller `limit` for built-in exports).
 
@@ -72,7 +72,7 @@ Report back to the user:
 2. For downloads, pass the chosen opaque `id` unchanged as `reportDownloadId` to `analyze_get_report_export`, then follow Step 4. This also refreshes expired links.
 3. For user-requested deletion, resolve the exact export from this list or a previously returned token and call `analyze_delete_report_export`. It removes the export record and requests file removal; the report and crawl remain available. The API rejects deleting task-linked exports.
 
-If creation reports that an export already exists, find it in the list and fetch its link. Delete an existing export only when the user has requested deletion or replacement.
+If an export with the same report, report type, segment, filters, columns and format already exists, the export tools return it, in the same place a new export would be, with `reusedExistingExport: true`; continue from Step 4 with its `id`. `fileName` and `limit` are not compared, so a different file name does not make a new export, and a reused export may have been capped: check its `totalRows` when the user needs every row. If creation fails with `validation/conflict` instead, find the export in the list and fetch its link. Delete an existing export only when the user has requested deletion or replacement.
 
 ## Common pitfalls
 
