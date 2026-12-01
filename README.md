@@ -4,7 +4,7 @@ Lumar analytics for AI assistants and coding agents. The skills cover **AI Visib
 
 Plugin packaging is provided for Claude Code, Cursor, and OpenAI Codex. Clients without a plugin format, such as Perplexity, connect to the MCP server directly and get the same skills from the server.
 
-The same `skills/` tree is shared across all plugin hosts — each host reads its own manifest (`.claude-plugin/`, `.cursor-plugin/`, or `.codex-plugin/`) and points at the same skill files.
+Each host reads its own manifest (`.claude-plugin/`, `.cursor-plugin/`, or `.codex-plugin/`). Cursor and Codex load the skills packaged in this repo. Claude Code loads the same skills from the Lumar MCP server, so its plugin only sets up the connection.
 
 ## Plugins
 
@@ -27,6 +27,8 @@ The same `skills/` tree is shared across all plugin hosts — each host reads it
 2. **Authenticate the Lumar MCP server** — run `/mcp` inside Claude Code and follow the browser auth flow. The plugin wires up `https://mcp.lumar.io/mcp`; on first connect you'll be sent to log in with your Lumar account.
 
 3. **Use a skill** — skills auto-trigger from natural language. Just describe what you want.
+
+   Claude Code gets the skills from the Lumar MCP server, which sends only the ones your connection's toolsets can run and keeps them current with each server release. This needs Claude Code 2.1.331 or later with [skills from MCP servers](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers) turned on: it is on by default when you sign in on a Pro, Max, or Ultra plan, an admin turns it on for Team and Enterprise plans, and it is not yet available with an API key, on Amazon Bedrock or Google Vertex AI, in `claude -p`, or in the Agent SDK. Where it is off, Claude still reaches the same workflows: the server tells it which skill fits a request, and it reads that skill as an MCP resource.
 
    **AI Visibility**
 
@@ -264,13 +266,13 @@ The same approach works for Claude Code (`/plugin marketplace add /path/to/lumar
 
 ## Requirements
 
-- Claude Code, Cursor, **or** Codex (with plugin support)
+- Claude Code, Cursor, **or** Codex (with plugin support). Claude Code 2.1.331 or later to load the skills from the MCP server
 - A [Lumar](https://www.lumar.io) account with the **MCP Server subscription addon** enabled, plus entitlements for the products whose toolsets you want to use (AI Visibility and/or Lumar Analyze)
 - Browser available on first connect when using interactive OAuth; headless clients can use a user key or service-account key instead
 
 ## Contributing
 
-The skills are written and released with the Lumar MCP server, then copied here, so a pull request that edits a file under `plugins/lumar-analytics/skills/` is overwritten by the next release. Please [open an issue](https://github.com/deepcrawl/lumar-plugins/issues) for a skill that is wrong or missing. Changes to the manifests, the marketplaces, and this README are welcome as pull requests. `scripts/validate.sh` runs the checks CI runs.
+The skills are written and released with the Lumar MCP server, then copied here, so a pull request that edits a file under `plugins/lumar-analytics/packaged-skills/` is overwritten by the next release. Please [open an issue](https://github.com/deepcrawl/lumar-plugins/issues) for a skill that is wrong or missing. Changes to the manifests, the marketplaces, and this README are welcome as pull requests. `scripts/validate.sh` runs the checks CI runs.
 
 ## Privacy
 

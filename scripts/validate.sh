@@ -78,7 +78,17 @@ for plugin_dir in plugins/*/; do
   grep -q "^## $version " "$plugin_dir/CHANGELOG.md" 2>/dev/null ||
     err "$plugin: $plugin_dir/CHANGELOG.md has no entry for version $version"
 
-  for skill_dir in "$plugin_dir"/skills/*/; do
+  # Claude Code loads any skills/ directory in the plugin and already gets these
+  # skills from the MCP server, so the packaged copy lives where only the Cursor
+  # and Codex manifests point.
+  [ ! -d "$plugin_dir/skills" ] ||
+    err "$plugin: $plugin_dir/skills would load in Claude Code as a second copy; skills belong in packaged-skills/"
+  for manifest in "$cursor" "$codex"; do
+    [ "$(jq -r '.skills // ""' "$manifest")" = "./packaged-skills/" ] ||
+      err "$manifest: skills must be ./packaged-skills/"
+  done
+
+  for skill_dir in "$plugin_dir"/packaged-skills/*/; do
     skill_dir=${skill_dir%/}
     skill=$(basename "$skill_dir")
     file="$skill_dir/SKILL.md"
@@ -102,7 +112,7 @@ for plugin_dir in plugins/*/; do
   done
 
   while IFS= read -r listed; do
-    [ -d "$plugin_dir/skills/$listed" ] || err "README.md skills table lists $listed, which $plugin does not ship"
+    [ -d "$plugin_dir/packaged-skills/$listed" ] || err "README.md skills table lists $listed, which $plugin does not ship"
   done < <(awk '/^## Skills/{t=1; next} /^## /{t=0} t' README.md | sed -n 's/^| `\([a-z0-9-]*\)` .*/\1/p')
 done
 
