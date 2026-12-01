@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — unreleased
+
+- In Claude Code the plugin now only connects the Lumar MCP server. The skills come from the server itself, which sends the ones your connection's toolsets can run and keeps them current with each server release. They are listed under the Lumar server's name, no longer as `lumar-analytics:<skill>`.
+- This needs Claude Code 2.1.331 or later with skills from MCP servers turned on. Where it is off, Claude reads the same skills as MCP resources when the server points it to one.
+- Cursor and Codex are unchanged: they keep loading the skills packaged with the plugin.
+
 ## 0.5.0 — 2026-12-01
 
 - New skill: `analyze-crawl-comparison` explains why results changed between two crawls, starting from the settings each crawl actually ran with.
