@@ -71,7 +71,7 @@ Include:
 - **Least change** — on update, omit fields the user did not ask to change.
 - **Crawl rate limits** — `maximumCrawlRate` accepts `0.33`, `0.5`, or integers >= 1 and is capped by the account.
 - **No module migration** — create a new project or clone if the module needs to change.
-- **Crawl sources replace wholesale** — read existing `crawlTypes` before changing them with `analyze_update_project`. For uploaded lists, backlinks or log-summary files, follow the manual file upload workflow in `analyze-project-settings`.
+- **Crawl sources replace wholesale** — read existing `crawlTypes` before changing them with `analyze_update_project`. For uploaded lists, backlinks, log-summary or analytics files, follow the manual file upload workflow in `analyze-project-settings`.
 
 ## Member project visibility
 
@@ -80,8 +80,11 @@ Read current members and assignments with `account_list_user_visibility_tags`, p
 requires the account Admin role. Tags apply across Analyze, Protect and AI Visibility. Non-admin
 members with tags see projects matching any tag; admins and members without tags see all projects.
 Before sending an empty tag list, explicitly confirm that the user intends to grant access to every
-project. Promoting a member to Admin clears their visibility tags. A tag cannot be deleted while
-projects or users still reference it; remove those assignments first.
+project. Promoting a member to Admin clears their visibility tags. Deleting a tag that projects, users
+or SSO defaults still reference is refused with `validation/tag_in_use`, whose `data` counts each kind
+of assignment. Show the user those counts and retry `analyze_delete_tag` with `force: true` only once
+they confirm: it removes every assignment, and any member, SSO connection or project left with no tags
+is no longer restricted.
 
 Untagged projects remain visible to everyone. Monitor dashboards are all-or-nothing across their
 views; a board remains visible when at least one dashboard is accessible. Before linking AI Visibility

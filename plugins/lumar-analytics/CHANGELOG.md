@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 2026-12-01
+
+- New skill: `analyze-crawl-comparison` explains why results changed between two crawls, starting from the settings each crawl actually ran with.
+- The skills now match Lumar MCP server 1.22.0. Eighteen were updated, covering the interactive views (`analyze_show_*`, `aivis_show_competitors`), analytics CSV uploads including AI referral sources, independent sources behind brand mentions, positive / neutral / negative claim counts for sentiment themes, project setup progress, the `Context` brand type, custom metric keys, how segments are generated for recent crawls, and the settings a running crawl accepts.
+- Claude Code installs in one step: `/plugin install lumar-analytics --marketplace deepcrawl/lumar-plugins`.
+- The README links to the Lumar API documentation for authentication, toolsets, and tool surfaces. It no longer carries its own copy of the tool list.
+
 ## 0.4.1 — 2026-11-30
 
 - `analyze-export` names the host export links come from, `downloads.lumar.io`, which an assistant downloading files from a sandbox has to allow.

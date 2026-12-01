@@ -1,6 +1,6 @@
 ---
 name: analyze-project-settings
-description: How to inspect and edit a project's crawl settings over MCP — which wizard section a setting belongs to, the read → patch → verify loop, which fields replace a whole list instead of merging, which fields must be sent in pairs, and how to apply the same change to every project on an account. Use when asked to change any crawl setting (scope, link restrictions, limits, rendering, user agent, robots, test site, extractions, report thresholds), list or manage sitemaps and manual URL file uploads, audit what a project is configured to do, or roll a settings change out across an account.
+description: How to inspect and edit a project's crawl settings over MCP — which wizard section a setting belongs to, the read → patch → verify loop, which fields replace a whole list instead of merging, which fields must be sent in pairs, and how to apply the same change to every project on an account. Use when asked to change any crawl setting (scope, link restrictions, limits, rendering, user agent, robots, test site, extractions, report thresholds), list or manage sitemaps and manual URL file uploads (URL lists, backlinks, log summaries, analytics and AI referral sources CSVs), audit what a project is configured to do, or roll a settings change out across an account.
 ---
 
 # Analyze project crawl settings
@@ -21,14 +21,17 @@ toolset. Step 1 below additionally needs `analyze:read`.
 3. `analyze_update_project(projectId, <just those fields>)` — the response
    echoes the full post-write state, so you can verify in the same call.
 
-Send only what you are changing. Do NOT spread the whole `settings` block into
-the update: while a crawl is running the Lumar API rejects any setting outside a small
-allowlist — `maximumCrawlRate`, `maximumCrawlRateAdvanced`, `limitLevelsMax`,
-`limitPagesMax`, `autoFinalizeOnCrawlLimits`, `compareToCrawl` and the three
-`failureRate*` fields — and submitting a field counts as changing it even when
-the value matches what is stored. Resending everything therefore fails mid-crawl
-with `validation/crawl_running` (its `data.disallowedSettings` names the
-offenders) for a change the server would otherwise have allowed.
+Send only what you are changing. While a crawl is running the Lumar API refuses a
+change to any setting outside a small allowlist — `maximumCrawlRate`,
+`maximumCrawlRateAdvanced`, `limitLevelsMax`, `limitPagesMax`,
+`autoFinalizeOnCrawlLimits`, `compareToCrawl`, `failureRateLimitEnabled`,
+`failureRateLookbackWindow`, `failureRateThreshold`, and `gaDateRange`,
+`minVisits` and `crawlRobotsTxtNoindex` (which the running crawl does not
+read). A field resent with the
+value already stored is not a change and is accepted, but spreading the whole
+`settings` block is still a trap: one stale or reformatted value in it fails the
+call mid-crawl with `validation/crawl_running` (its `data.disallowedSettings`
+names the offenders, `crawlTypes` included).
 
 Settings with no value are **omitted** from `settings` rather than returned as
 null, so an absent key means "not set". Every key that is present is valid input
@@ -256,7 +259,8 @@ For a sitemap-based crawl, also read `analyze_get_project_settings` with
 `analyze_update_project`, preserving all other enabled sources. Managing URLs
 does not switch this source on. Run `analyze_run_crawl` only when requested.
 
-Mutations require Editor access and fail while a crawl is running. Listing
+Mutations require Editor access and fail with `validation/crawl_running`
+while the project's crawl is running or paused. Listing
 can include URLs from robots.txt when discovery is enabled, but does not save
 them to project settings.
 The list describes project configuration, and `status` describes URL validity;
@@ -279,9 +283,10 @@ settings.
 
 ## Manual URL file uploads
 
-These tools configure URL lists, backlinks and log-summary CSV files. Reads use
+These tools configure URL lists, backlinks, log-summary and analytics CSV
+files. Reads use
 `analyze:read`; mutations use `analyze:admin`, require Editor access and fail
-while the project's crawl is running.
+with `validation/crawl_running` while the project's crawl is running or paused.
 
 1. Resolve the project, then call `analyze_list_url_file_uploads(projectId)`.
    Follow `pagination.next_cursor` until the relevant file is found. Preserve
@@ -295,7 +300,7 @@ while the project's crawl is running.
    `analyze_create_signed_url_file_upload` with the project, basename and
    selected `projectUploadType`. The tool derives the crawl source. Filenames
    accept letters, digits, underscores, hyphens and dots; use `.txt` or `.csv`
-   for lists and `.csv` for backlinks/log summaries. Set `uploadBaseDomain`
+   for lists and `.csv` for every other format. Set `uploadBaseDomain`
    when the file contains relative URLs.
 4. Send the raw file bytes with HTTP PUT to `upload.url` within 15 minutes.
    Use the signed URL unchanged, without multipart encoding or the Lumar
@@ -315,7 +320,71 @@ while the project's crawl is running.
    before disabling or deleting the old file. `analyze_delete_url_file_upload`
    removes a file; disable it instead when the user wants to retain it.
 7. Read project settings with `sections: ["sources"]`. Add the file's
-   `List`, `Backlinks` or `LogSummary` source to `crawlTypes` when requested,
-   preserving other sources. A file's enabled flag does not enable its project
+   `List`, `Backlinks`, `LogSummary` or `GoogleAnalytics` source to
+   `crawlTypes` when requested,
+   preserving other sources. Every URL in the source's files then becomes a
+   crawl start point; to import metrics only, for pages found by another
+   source such as `Web`, also add the source to `dataOnlyCrawlTypes`. Ask
+   which the user wants when it is unclear: extra start points use credits.
+   A file's enabled flag does not enable its project
    source. Re-read both file and project settings to verify. Run a crawl only
    when requested and after the upload is Processed.
+
+### Analytics CSV files
+
+Analytics formats use the `GoogleAnalytics` crawl source. Every crawl that
+includes it reads every enabled analytics upload in the project, so an
+`AnalyticsCSV` and an `AIReferralSources` file can feed the same crawl; file
+names do not matter. Full reference:
+https://api-docs.lumar.io/docs/graphql/manual-analytics-uploads
+
+- **Choosing a format.** Page metrics exported from GA4 or any other tool go in
+  `AnalyticsCSV`. AI referral traffic goes in `AIReferralSources`, one row per
+  landing page and session source. `GoogleAnalyticsCSV` reads the legacy
+  Universal Analytics "Landing Pages" export, not GA4. `AdobeAnalyticsCSV`
+  and `ReducedAdobeAnalyticsCSV` read Adobe Analytics report exports, and
+  `AdwordsFinalUrlCSV` reads the Google Ads final URL report (clicks are
+  stored as sessions, impressions as pageviews). Check each format's
+  `uploadTemplate` headers against the file before choosing it, and prefer
+  `AnalyticsCSV` with renamed columns over the legacy formats (see
+  **Where data starts**).
+- **Shared source.** The `GoogleAnalytics` crawl source is also the one the
+  GA4 and Adobe integrations use: add it without removing other sources, and
+  never drop it to disable a file (set the file's `enabled` to false instead).
+  Add it to `dataOnlyCrawlTypes` too when the upload should only add metrics
+  to pages already being crawled (an AI referral file is usually this case);
+  that setting also applies to the GA4 and Adobe imports.
+- **Headers.** The header is always read from the first line, so delete any
+  `#` comment or title lines an export starts with. Every header in the format's
+  `uploadTemplate` must be present, or processing fails with
+  `<header> metric key not found`; header names are case-insensitive and
+  extra columns are ignored. Cells may be empty, so a file without conversion
+  data keeps those columns blank. Rows without a URL, and rows with a
+  different number of cells from the header, are skipped without an error:
+  compare `totalRows` with the file's row count.
+- **Where data starts.** `uploadTemplate.data_start_row` is the line of the
+  first data row, counting the header as line 1; data rows before it are
+  ignored. `AnalyticsCSV` and `AIReferralSources` use `2`. `GoogleAnalyticsCSV`
+  (`8`), `AdobeAnalyticsCSV` (`28`) and `ReducedAdobeAnalyticsCSV` (`27`) lose
+  data either way: kept as exported, the first title line is read as the
+  header and no rows import while the upload still reports Processed; with
+  the title lines removed, the first `data_start_row - 2` data rows are
+  ignored. Use `AnalyticsCSV` with renamed columns instead, or tell the user
+  which rows will be lost before uploading one of these.
+- **Value formats.** `percent` accepts `42.5` or `42.5%` (convert a GA4
+  fraction such as `0.425`). `time` must be `hh:mm:ss`; GA4 durations in
+  seconds must be converted. `decimal` accepts plain numbers only, so the
+  `AIReferralSources` bounce rate is a fraction such as `0.42`, without `%`.
+  A value that does not fit its type is stored empty.
+- **Sessions.** `AIReferralSources` sessions are landing-page sessions per
+  source, matching the GA4 integration. `AnalyticsCSV` `visits` may be
+  landing-page sessions or sessions that viewed the page; keep one definition.
+- **Session sources.** Use the GA4 session source exactly, in lowercase:
+  `chatgpt.com` or `chat.openai.com`, `claude.ai`, `gemini.google.com` or
+  `bard.google.com`, `copilot.microsoft.com`, `perplexity.ai` or `perplexity`. Other values
+  (such as `ChatGPT`) still count towards AI referral totals but are grouped
+  as Other and missed by the per-platform reports.
+- **GEO container.** `AIReferralSources` lists `GEO` in
+  `requiredContainerNames`; crawls of projects without that custom metric
+  container skip the upload without an error. Check the project's linked
+  containers before relying on it.

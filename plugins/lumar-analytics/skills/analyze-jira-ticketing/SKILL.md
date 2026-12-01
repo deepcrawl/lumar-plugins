@@ -22,6 +22,8 @@ Bridge Lumar Analyze tasks to Jira. This skill uses the first-party Analyze task
 2. If the task ID is known, call `analyze_get_task`.
 3. Otherwise call `analyze_list_tasks` with `query` or the current project/account scope and ask if multiple tasks match.
 
+For a URL-based task, `analyze_get_task` returns `urlSnapshot`. When `urlSnapshot.truncated` is true and `urlSnapshot.status` is `Generated`, the task tracks only `urlSnapshot.urlLimit` of the `urlSnapshot.sourceUrlCount` URLs it identified. Any ticket copy you write or summarise must state both counts, for example "817,604 affected URLs identified; this task tracks 100,000 of them". While `status` is `Pending` the URLs are still being recorded, so say the task will track that many; when it is `Unavailable` or the counts are null, do not state a tracked count.
+
 When the user asks for ticket copy in a user session, call `analyze_generate_task_ticket_details` with the task ID and optional `crawlId` (report context for the generation). It requires AI features enabled on the account. It is async; poll `analyze_get_task` for `ticketGenerationFinishedAt` and `ticketDetails` only when the user wants to wait.
 
 In a service-account session, ticket-detail generation and Jira link creation are user-bound and not registered (`analyze_generate_task_ticket_details`, `analyze_create_task_external_link`). Jira reads and `analyze_delete_task_external_link` still work when `analyze:external` is selected. For creating a link, switch to an interactive user session or use the Lumar dashboard.

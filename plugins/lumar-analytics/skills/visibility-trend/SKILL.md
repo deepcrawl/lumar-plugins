@@ -26,7 +26,7 @@ This skill uses **Lumar MCP tools** exclusively. All tool references below (`lum
 
 `aivis_get_visibility_scores` for the primary brand over `timeframe`, with the requested `granularity`, passing `comparisonTimeframe` set to an equal-length prior window so each trend returns a `previousPeriod` for delta calculation.
 
-Each datapoint carries three headline metrics: `avgPresenceRate` (% of runs the brand appeared, 0–100), `avgQualityScore` (75 % mention quality + 25 % citation quality), and `avgVisibilityIndex` (the composite ranking blend; `avgVisibilityScore` is its deprecated alias). Track the visibility index as the headline trend line.
+Each datapoint carries three headline metrics: `avgPresenceRate` (% of the brand's tracked runs it appeared in, 0–100: runs since it first appeared in an AI answer, or every run for an `Own` brand), `avgQualityScore` (75 % mention quality + 25 % citation quality), and `avgVisibilityIndex` (the composite ranking blend; `avgVisibilityScore` is its deprecated alias). Track the visibility index as the headline trend line.
 
 Render a compact text-mode chart (sparkline characters or a simple table — markdown can't draw real charts). Annotate:
 
@@ -82,3 +82,7 @@ Markdown report:
 - **Comparing visibility scores across brands**: the score is brand-relative. The same topic can produce a 60 for one brand and 20 for another simply because they're being measured differently — never present cross-brand deltas without `aivis_get_top_brands` context.
 - **Confusing run-volume changes with visibility changes**: if run volume per bucket varies, the √(appearance-rate) dampener in the visibility index can swing scores even when raw quality scores are flat. Always plot run volume (and `avgPresenceRate`) alongside the index.
 - **Deprecated score field**: `avgVisibilityScore` is an alias of `avgVisibilityIndex` — treat them as one metric, never chart both.
+
+## Showing the trend
+
+When the user asked to see or chart the trend rather than to have it analysed, call `aivis_show_visibility` (`projectId`, optional `brandId`, `timeframe`, `granularity`) first. In a host that supports MCP Apps it draws the visibility index against the previous period with share of voice beside competitors; elsewhere it returns the same figures as text. Do not repeat the view's numbers as a table. Continue with the steps above only for the analysis the view cannot show, such as per-topic movers.

@@ -26,7 +26,7 @@ Filter and inspect URLs inside one Analyze report, then (optionally) create a tr
 
 `analyze_get_report_metadata` (`crawlId`, `reportTemplateCode`, optional `segmentId`) — returns the report definition, available metrics, and per-metric allowed predicates. **Required before any filtering — `filterRules` or a raw nested `filter` alike** (their leaves carry the same metric predicates) so the predicate enum matches the metric type (string metrics → `contains`/`beginsWith`/etc.; numeric → `eq`/`gt`/`lt`/etc.).
 
-If the user gave filters in natural language, map them to `{metricCode, predicate, value}` using the metadata. Confirm the mapping back to the user when the mapping is non-obvious. Custom metrics are **not** in this catalog — resolve a `customMetrics.<code>` filter via `analyze_list_project_custom_metrics` (its `filterMetricCode` + `connectionPredicates`), and only on a report whose datasource matches the metric's `datasourceCode`. Object-array metrics — custom ones as `customMetrics.<code>.<member>`, standard ones such as `schemaIssuesCountByType.schemaType` as plain `<code>.<member>` — accept only the array predicates (`arrayContains`/`arrayNotContains`, plus the `Like` pair on string members), and two member predicates may match different entries of the array rather than the same one.
+If the user gave filters in natural language, map them to `{metricCode, predicate, value}` using the metadata. Confirm the mapping back to the user when the mapping is non-obvious. Custom metrics are **not** in this catalog — resolve a `customMetrics.<code>` filter via `analyze_list_project_custom_metrics` (its `filterMetricCode` + `connectionPredicates`), and only on a report whose datasource matches the metric's `datasourceCode`. Object-array metrics — custom ones as `customMetrics.<code>.<member>`, standard ones such as `schemaIssuesCountByType.schemaType` as plain `<code>.<member>` — accept only the array predicates (`arrayContains`/`arrayNotContains`, plus the `Like` pair on string members; boolean members such as `redirectChain.isJSRedirect` take `true` or `false`), and two member predicates may match different entries of the array rather than the same one.
 
 ## Step 2: Pull filtered rows
 
@@ -67,6 +67,10 @@ Markdown response:
 3. **Sample rows table** — small enough to scan.
 4. **Next-step suggestions** — export with the `analyze-export` skill, drill into a row with `analyze-url-investigation`, or create a task (if not done in this run).
 5. **Task confirmation** (only if Step 5 ran).
+
+## Showing the report
+
+When the user asked to see a report or the URLs an issue affects, call `analyze_show_report` (`crawlId`, `reportTemplateCode`, optional `segmentId`). In a host that supports MCP Apps it draws the report's total (URLs for a report of pages, rows for a report of links or other items), its change since the previous crawl, the trend across recent crawls and the first ten rows with the report's own columns, and a URL opens that page's details when tapped; elsewhere it returns the same figures as text. It takes no filters: for filtered or paged rows keep using `analyze_list_report_rows`. Do not repeat the view's rows as a table; add the pattern behind them.
 
 ## Common pitfalls
 

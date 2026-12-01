@@ -28,7 +28,7 @@ Pull the headline numbers first so the user gets a fast read. Steps 1–3 below 
 
 Report the three headline metrics each datapoint carries:
 
-- **Presence rate** (`avgPresenceRate`, 0–100) — % of prompt runs where the brand was mentioned or cited.
+- **Presence rate** (`avgPresenceRate`, 0–100) — % of the brand's tracked prompt runs where it was mentioned or cited. Tracked runs are those since the brand first appeared in an AI answer, or every run for an `Own` brand; the visibility index's appearance rates use the same runs.
 - **Quality score** (`avgQualityScore`, 0–100) — 75 % mention quality + 25 % citation quality.
 - **Visibility index** (`avgVisibilityIndex`, 0–100) — the composite ranking blend (25 % citation quality + 75 % mention quality, each scaled by √appearance-rate). `avgVisibilityScore` is deprecated and now aliases `avgVisibilityIndex`.
 
@@ -54,6 +54,7 @@ For weak topics and coverage gaps, surface 1–2 example prompts via `aivis_list
    - **Citations**: how often the brand's own pages were cited as sources. Surface top-cited URLs.
    - **Mentions**: how often the brand was mentioned in answer text (regardless of whose source).
    - Highlight any asymmetry — high citations + low mentions (Google is finding you but other brands are being talked about) is a different problem than the inverse.
+   - **Independent sources**: each mention lists the `citations` backing it, with `domainOwnership` (`Own` / `Competitor` / `Other`). Re-run for mentions with `citationSource: "NonOwnDomain"` to list the third-party pages that lead AI to name the brand without relying on its own site.
 
 ## Step 4: Provider breakdown
 
@@ -84,4 +85,5 @@ Always include the project ID and the timeframe at the top of the report so the 
 - **Auto-account selection**: read tools auto-pick the account when the user has only one AI-Visibility-entitled account; if `lumar_get_me` shows several, pass `accountId` explicitly or the tool will return `validation/missing_account_id` with a `candidates` list.
 - **Comparing across periods**: visibility scores are noisy week-to-week. Prefer `last_30d` vs `last_90d` over `last_7d` deltas unless the user explicitly asked for a short window.
 - **Zero-mention topics**: a topic with 0 mentions and 0 citations may simply have no runs yet — confirm `totalRuns > 0` before declaring a gap.
+- **Countries**: a project's `country` is only the default copied onto new prompts; null means worldwide and is not a gap. Report the countries the prompts actually use from prompt `country` in `aivis_list_prompts`, which includes prompts that have not run yet; `aivis_list_active_countries` lists only countries with finished runs in the window, so use it for run activity, not coverage, and never recommend "setting a country" because the project field is empty.
 - **Deprecated score field**: `avgVisibilityScore` still appears in responses but is just an alias of `avgVisibilityIndex` — never report the two as different metrics.

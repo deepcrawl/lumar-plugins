@@ -31,7 +31,7 @@ Onboard a brand to Lumar AI Visibility in one pass: create the project, propose 
 
 1. `lumar_get_account_credits` (`accountId`) → check the project cap before mutating: create only when `aiVisibilityProjectsLimit` is null (no cap) or `aiVisibilityProjectsCount < aiVisibilityProjectsLimit`. At the cap, stop and tell the user the account is full — offer to add topics to an existing project (Step 3) or to have a Lumar admin raise the limit, rather than calling the mutation and reporting `AI_VISIBILITY_PROJECTS_LIMIT_REACHED`. The same response carries `aiVisibilityNewProjectPromptsLimit`, the prompt budget a project created now would have — note it, so Step 3 proposes a topic set whose prompts fit. That number is cadence-dependent, so when the project will not be daily pass `newProjectScheduleCadence` (`daily` | `weekly` | `every_two_weeks` | `monthly` | `every_two_months` | `quarterly`) matching the `scheduleCadence` you are about to create it with; otherwise you will size the set against the much smaller daily budget.
 2. Validate `brand_domain` is a bare hostname. Strip any `https://`, trailing slash, or path the user accidentally included.
-3. Use `aivis_list_market_codes` to discover accepted country and language codes with English names before choosing a market. Prompts accept country only, not language. Then call `aivis_create_project` with a project `name` and `primaryBrand: { name, domain, includeSubdomains? }` (the cleaned hostname). Optionally set `scheduleCadence` (`daily` | `weekly` | `every_two_weeks` | `monthly` | `every_two_months` | `quarterly`) and the market: `country` (ISO 3166-1 alpha-2) and `language` (ISO 639-1). One project = one market — to compare US vs UK, create two projects. Omitted market fields inherit the account defaults from `aivis_get_account_settings`; pass `null` for worldwide / unspecified. Prompts created later without a `country` inherit the project's, and `language` steers suggested topic/prompt generation. Prompts run automatically after creation.
+3. Use `aivis_list_market_codes` to discover accepted country and language codes with English names before choosing the project's defaults. Prompts accept country only, not language. Then call `aivis_create_project` with a project `name` and `primaryBrand: { name, domain, includeSubdomains? }` (the cleaned hostname). Optionally set `scheduleCadence` (`daily` | `weekly` | `every_two_weeks` | `monthly` | `every_two_months` | `quarterly`) and the defaults for its prompts: `country` (ISO 3166-1 alpha-2) and `language` (ISO 639-1). They are defaults only — each prompt carries its own `country`, so one project can track several countries. Omitted fields inherit the account defaults from `aivis_get_account_settings`; pass `null` for worldwide / unspecified. Prompts created later without a `country` inherit the project's, and `language` steers suggested topic/prompt generation. Prompts run automatically after creation.
 4. Capture the returned project ID and primary brand ID — every subsequent call needs them.
 
 ## Step 3: Propose a topic set
@@ -80,14 +80,14 @@ If the user supplied competitor names + domains:
 
 1. Tell them up front: new competitor brands cannot be created from here. They will either appear automatically after the first run cycle (if AI providers mention them) or need to be created in the Lumar dashboard.
 2. Once a competitor brand exists on the project, list it via `aivis_list_brands` (use `query` to filter by name, or `types: ["Other"]` to review unclassified auto-discovered brands) to capture its `brandId`.
-3. Auto-discovered brands default to type `Other` — reclassify genuine competitors with `aivis_update_brand` (`type: "Competitor"`) so analytics treat them as benchmarks.
+3. Auto-discovered brands may already be classified; any still reading type `Other` need review — reclassify genuine competitors with `aivis_update_brand` (`type: "Competitor"`) so analytics treat them as benchmarks.
 4. For each existing competitor brand, attach its domain(s) with `aivis_create_brand_domain` (`brandId` + bare hostname) so its citations attribute correctly. Set `includeSubdomains: true` when appropriate.
 
 ## Step 6: Set expectations
 
 Before signing off, tell the user:
 
-- First prompt runs typically complete within a few hours. They can poll `aivis_list_prompt_runs` (per `promptId` + `brandId` — there's no project-wide run list) or come back tomorrow.
+- First prompt runs typically complete within a few hours. `aivis_get_project_setup_status` reports progress for the whole project (`completedPromptRuns` of `expectedPromptRuns`, pages evaluated, `isComplete`) — check it when they come back rather than paging through `aivis_list_prompt_runs`.
 - A useful visibility score needs at least a few days of runs across multiple providers — don't pull `aivis_get_visibility_scores` on day one and expect signal.
 - They can re-run this skill to add more topics later, or ask for an AI Visibility audit (the `ai-visibility-audit` skill) once data is in.
 

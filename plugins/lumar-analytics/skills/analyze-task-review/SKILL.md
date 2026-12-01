@@ -46,7 +46,7 @@ Apply assignee filter (if given) before bucketing — `assignedTo` is a plain li
 
 ## Step 3: Surface report context
 
-Each task carries `reportTemplate.code` + the saved `filters`. Where useful, name the report in plain English (e.g. "duplicate_pages → Duplicate pages report on crawl <id>") so the user remembers what each task is about. If `identified` is set, include the count.
+Each task carries `reportTemplate.code` + the saved `filters`. Where useful, name the report in plain English (e.g. "duplicate_pages → Duplicate pages report on crawl <id>") so the user remembers what each task is about. If `identified` is set, include the count. For a URL-based task whose `urlSnapshot.truncated` is true, also say how many of those URLs it tracks (`urlSnapshot.urlLimit`) so the count does not read as full coverage; while `urlSnapshot.status` is `Pending`, say it will track that many.
 
 ## Step 4: Optional task maintenance
 

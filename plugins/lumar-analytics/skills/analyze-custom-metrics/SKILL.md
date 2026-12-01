@@ -246,6 +246,12 @@ batch and spends every test URL twice. That tool is only for a generation
 requested with `runTestsAfterGeneration: false`, or to re-test one that already
 reached `Tested`.
 
+Pick test URLs that answer 200 directly. A test run does not follow redirects:
+on a URL that redirects the handler gets no page, so every metric comes back
+empty or zero and the test looks like it extracted nothing. Check `statusCode`
+in the test output before concluding the handler is wrong, and swap the URL for
+its redirect target.
+
 If you can write the extraction JavaScript yourself, skip the LLM run:
 `analyze_submit_custom_metric_generation_source` takes the handler source in
 place of `analyze_request_custom_metric_generation`, consumes no AI credits and
@@ -285,8 +291,12 @@ module.exports = { myHandler };
 - `input.url` is the URL being processed; `input.response` carries the HTTP
   status and headers.
 
-The handler returns a flat object keyed on the camel-cased metric names
-derived from the generation's metric titles ("Product price" → `productPrice`),
+Read the generation's metrics and use each returned `key` exactly as the
+handler's output property. Keys are assigned once. Keep `key` when renaming or
+reordering a metric; `name` is a display label. You may supply a key explicitly
+for a new metric when your handler already uses that property name.
+
+The handler returns a flat object keyed on those stored keys,
 with an array for any metric where `isList` is true. Nested objects are not
 supported: flatten them. A `json` metric must be returned as a
 JSON-stringified string, not an object.
@@ -297,3 +307,8 @@ ignored) and is rendered as JSON in the dashboard. Such metrics report
 `type: "StringifiedJson"` in `analyze_list_project_custom_metrics` — try
 JSON.parse on their values before reasoning about them, and keep the raw
 string when parsing fails, since occasional non-JSON values do occur.
+
+`integer` is stored the way the dashboard writes it, so reads return
+`Integer`, or `IntegerArray` when `isList` is true. A `boolean` metric cannot
+be a list: the dashboard has no Boolean Array type, so the tools reject it.
+Use one boolean metric per value, or a `json` metric holding the array.
