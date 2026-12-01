@@ -1,6 +1,6 @@
 {
   "name": "lumar-analytics",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Lumar analytics skills for AI Visibility and Lumar Analyze, backed by the unified Lumar MCP server.",
   "author": {
     "name": "Lumar",
@@ -9,6 +9,7 @@
   "homepage": "https://github.com/deepcrawl/lumar-plugins",
   "repository": "https://github.com/deepcrawl/lumar-plugins",
   "license": "MIT",
+  "privacyPolicyUrl": "https://www.lumar.io/privacy-policy/",
   "keywords": ["lumar", "ai-visibility", "seo", "analytics", "geo", "brand-monitoring"],
   "mcpServers": {
     "lumar": {

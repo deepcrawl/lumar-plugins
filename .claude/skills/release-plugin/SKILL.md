@@ -1,6 +1,6 @@
 ---
 name: release-plugin
-description: Bump a plugin's version across all three host manifests (.claude-plugin, .cursor-plugin, .codex-plugin), draft a changelog entry, and prepare a release commit + tag. Use when the user says "release lumar-analytics", "bump version", "cut a release", or invokes /release-plugin.
+description: Bump a plugin's version in all three host manifests, write the changelog entry, and prepare the release commit and tag.
 disable-model-invocation: true
 ---
 
@@ -20,13 +20,13 @@ Use this when the user wants to ship a new version of a plugin under `plugins/<p
    - `plugins/<plugin>/.claude-plugin/plugin.json`
    - `plugins/<plugin>/.cursor-plugin/plugin.json`
    - `plugins/<plugin>/.codex-plugin/plugin.json`
-   The manifest-sync PostToolUse hook will catch any one you forget.
+     `scripts/validate.sh` fails while they disagree or the changelog has no entry for the new version.
 4. Append a changelog entry. If `CHANGELOG.md` exists at the plugin root, prepend the entry under a new `## <version> — <YYYY-MM-DD>` heading. If not, create one. Write changelog entries as user-readable summaries, not PR titles — a PM should be able to follow them.
 5. Stop. Show the user the staged diff. Do NOT commit, tag, or push without explicit confirmation.
 6. After confirmation, create a conventional-commit release commit (`chore(release): <plugin> v<version>`) and an annotated git tag `<plugin>-v<version>`. Do not push the tag without asking.
 
 # Notes
 
-- The repo follows the `feat(<scope>): <message>` conventional commit style — see CLAUDE.md.
+- The repo follows the `feat(<scope>): <message>` conventional commit style — see `AGENTS.md`.
 - Open PRs as **draft** per repo policy.
 - If no JIRA ticket is referenced, add the `no-jira` label when the PR is opened.

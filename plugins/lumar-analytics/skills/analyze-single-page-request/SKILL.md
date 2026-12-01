@@ -76,6 +76,10 @@ Give a compact result:
 3. Findings or failure reason.
 4. What to run next: poll with the same `requestId`, run a full crawl, or adjust project settings in the dashboard.
 
+## Showing the requests
+
+When the user asked to see their single page requests, or after you start one, call `analyze_show_page_requests` (`projectId`). In a host that supports MCP Apps it lists the latest requests with their status and lets the user refresh the list while one is running; elsewhere it returns the same list as text. The view starts nothing: when the user taps **Request a page** or **Request the latest again** you receive that as a message, and run `analyze_create_single_page_request` yourself.
+
 ## Common pitfalls
 
 - **Project-scoped IDs** — a `requestId` from another project will not resolve.

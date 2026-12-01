@@ -78,6 +78,10 @@ Markdown:
 5. **Diagnosis** — narrative tying findings to reports.
 6. **Next steps** — invoke `analyze-report-deep-dive` on the implicated reports, or create a focused task.
 
+## Showing the page
+
+When the user asked to see or inspect a URL, call `analyze_show_url` (`crawlId`, and exactly one of `url` or `urlId`). In a host that supports MCP Apps it draws the page's HTTP status, whether search engines would index it and the most decisive reason why not, its click depth and DeepRank, its title, description, H1 and canonical, and how it is linked and found; elsewhere it returns the same facts as text. It shows a fixed set of fields: for every metric, search queries, site speed, structured data or accessibility detail keep using `analyze_get_url_detail`.
+
 ## Common pitfalls
 
 - **`url` matching is exact** — a typo, missing trailing slash, or protocol mismatch yields `validation/url_not_found`, not a fuzzy match. Pass exactly one of `url` / `urlId`; supplying both (or neither) is a validation error.

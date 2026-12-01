@@ -39,4 +39,6 @@ Deleting a Logz.io/Splunk connection disables its queries across every project u
 
 Shared crawl sources remain unchanged on removal. Keep `LogSummary` while other log queries, Log Manager sources or log uploads use it. Keep `GoogleAnalytics` while GA4 or analytics uploads use it. Only remove a shared source after checking all dependencies and retaining another URL crawl source.
 
+Source changes that would alter a running crawl fail with `validation/crawl_running`: query and binding edits for Logz.io, Splunk, Adobe Analytics, GA4 and GSC, and attaching, detaching or switching an enabled, `Connected` Log Manager source. A paused crawl counts as running. Wait for the crawl to finish and retry; nothing in the arguments needs fixing.
+
 Passwords and API tokens are write-only. Never repeat credentials in confirmations; identify connections by ID/label and health. Treat provider validation failures as failed saves, correct the supplied settings, and re-read state before retrying.

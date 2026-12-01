@@ -21,13 +21,13 @@ This skill uses **Lumar MCP tools** exclusively. All tool references below (`lum
 
 1. `lumar_get_me` → pick AI-Visibility-entitled account (ask if multiple; system admins get no account list — resolve by name with `lumar_search_accounts`).
 2. `aivis_list_projects` → pick project. Note its primary brand.
-3. `aivis_list_brands` for the project with `types: ["Competitor"]` to get the tracked competitor list directly (types are `Own` / `Competitor` / `Other`; omit the filter to see everything, including auto-discovered `Other` brands not yet classified).
+3. `aivis_list_brands` for the project with `types: ["Competitor"]` to get the tracked competitor list directly (types are `Own` / `Competitor` / `Other` / `Context`; omit the filter to see everything, including auto-discovered `Other` brands nobody has reviewed yet).
 4. If the user named specific competitors, filter to those (use `query` for a name match; warn on any name that didn't match a tracked brand — suggest classifying it as `Competitor` via `aivis_update_brand`, or adding it on the project, before re-running).
 5. If no list given, use the top 5 tracked competitors by visibility index from `aivis_get_top_brands`.
 
 ## Step 1: Leaderboard
 
-`aivis_get_top_brands` (`projectId` + primary `brandId` as the focus brand) over `timeframe`. Brands are ranked by `avgVisibilityIndex`; each also carries `avgPresenceRate` and `avgQualityScore`. Build a single table:
+`aivis_get_top_brands` (`projectId` + primary `brandId` as the focus brand) over `timeframe`. When the user named competitors, pass their raw IDs as `includeBrandIds` with `brandLimit` set to the number of rows wanted, so each one appears at its real rank even when it ranks low. Brands are ranked by `avgVisibilityIndex`; each also carries `avgPresenceRate` and `avgQualityScore`. Build a single table:
 
 | Rank | Brand | Visibility index | Presence rate | Quality score | Δ vs prior period |
 
@@ -60,12 +60,16 @@ For each topic returned by `aivis_list_topics` (primary brand), pull the same me
 For the primary brand and the top 2 competitors, call `aivis_get_brand_signals` with `type: "both"`. Compare:
 
 - Citation count and average citation quality.
-- Mention count and average mention quality.
+- Mention reach and average mention quality. Compare `answerCount` (distinct answers naming the brand): it is the fair head-to-head measure, since `totalCount` counts every mention and a brand named repeatedly in one answer inflates it. Keep `totalCount` as a volume figure.
 
 Two common patterns to call out:
 
 - **Citation-rich, mention-poor**: brand has authoritative pages but isn't being talked about by name. Implies a brand-recognition or category-positioning problem.
 - **Mention-rich, citation-poor**: brand has buzz but no content AI providers trust as sources. Implies a content/SEO problem.
+
+To see which pages feed a competitor's mentions, call `aivis_get_brand_signals` with `type: "mentions"`, the competitor's `brandId`, `answerMentionsOwnBrand: false` and `citationSource: "ThirdPartyDomain"`. That returns answers naming the competitor but not the primary brand, sourced from pages neither brand owns. Group the returned `citations[].domain` to find the independent sources worth pursuing. An empty `citations` list means the AI platform did not report its sources for that passage, not that the mention was unsourced.
+
+To see whose pages AI providers cite on a contested topic or prompt, call `aivis_get_brand_signals` with `type: "citations"`, no `brandId`, and the `topicId` or `promptId`. Each row is a cited page with the `brand` that publishes it (null when no brand was recognised), so one call ranks the primary brand's pages against competitors' and independent sources. Pass `brandTypes: ["Own", "Competitor"]` to keep only the two sides of the comparison. Always scope it to a topic or prompt: across a whole project the list covers every cited page.
 
 ## Step 4: Prompt-level wins and losses (optional, gated by depth)
 
@@ -75,6 +79,10 @@ If the user asked for a "deep" or "detailed" benchmark — or if Step 2 surfaced
 2. For the worst-performing prompt for the primary brand on that topic, call `aivis_get_prompt_run_details` on a recent run (pass `verbose: true` for the full answer text — the default is a 500-char preview) to surface the actual AI answer, which brands were cited/mentioned, and which sources beat the primary brand.
 
 Don't do this for every topic — keep it to 1–2 illustrative drill-downs so the report stays scannable.
+
+## Showing the ranking
+
+When the user asked to see or show how the brand compares rather than to have it analysed, call `aivis_show_competitors` (`projectId`, optional `brandId`, `timeframe`, `brands`) first. In a host that supports MCP Apps it draws the brand's rank, share of voice by brand and each brand's headline figures, and a competitor opens its own trend when tapped; elsewhere it returns the same figures as text. Do not repeat the view's numbers as a table. Continue with the steps above only for what the view cannot show, such as the topic matrix.
 
 ## Step 5: Deliverable
 

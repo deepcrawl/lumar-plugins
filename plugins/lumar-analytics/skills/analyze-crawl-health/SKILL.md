@@ -58,3 +58,11 @@ Always include the `crawlId` and `coreUIUrl` so the user can re-run or open the 
 - **`reportCategoryCode: "all"` may return empty** — projects scoped to a single module (e.g. GEO-only) don't aggregate at `all`. Use a leaf code from `reportCategoriesSnapshot` instead.
 - **Issue totals are per `reportType`** — default `Basic`. If the user is investigating a comparison crawl, also pull `Added` / `Removed` / `Missing` for context.
 - **Segment generation is async** — don't draw conclusions from a segment-scoped report whose segment has no `generatedAt` yet (still generating, pending, or failed). Tell the user to retry once generation completes.
+
+## Showing the crawl, its issues or the health trend
+
+When the user asked to see a crawl at a glance, call `analyze_show_crawl` (`crawlId`, or `projectId` for the project's last finished crawl). In a host that supports MCP Apps it draws the overall health score, the URLs crawled, and the health score of each report category, and a category opens its own trend when tapped; elsewhere it returns the same figures as text.
+
+When the user asked to see a site's issues, errors or problems, call `analyze_show_issues` (`crawlId` or `projectId`, optional `segmentId` and `reportCategoryCode`). It ranks the issue reports by report total times report weight, the order the Lumar app uses, with each report's total, its change since the previous crawl and a trend line; a report opens its rows when tapped. A total counts URLs for a report of pages and rows for a report of links or other items. For "what changed since the last crawl", pass `rank: "change"`: it ranks every report by how much it moved, good news and bad.
+
+When the user asked to see or chart how health has moved, call `analyze_show_health` (`projectId`, optional `reportCategoryCode`, `segmentId`, `crawls`). In a host that supports MCP Apps it draws the latest score, the change since the previous crawl and the trend across recent crawls; elsewhere it returns the same figures as text. Do not repeat the view's numbers as a table; add what it cannot show, such as the reports behind a change.

@@ -30,10 +30,13 @@ When the user asks _where_ sentiment is weakest rather than _what_ is being said
 
 `aivis_list_theme_sentiments` for the brand over `timeframe`, with `comparisonTimeframe` set to the equal-length prior window so every theme carries a `previousPeriod` delta. Order by `avgSentiment` (default) and page if `totalCount` exceeds the page. Each theme's `id` is the value the drill-down and merge tools take.
 
-Present a table: theme title, `avgSentiment` (0–100), delta vs prior period, `totalMentions`, `runsCount`, `totalClaims` (how many quoted statements back the score — the size of the Step 2 list). Flag:
+When the user named a **theme**, pass it as `search` (matches title or description, case-insensitively) rather than paging the whole list. To narrow to the themes worth discussing, filter on the figures themselves: `avgSentiment: { lt: 40 }` for weak themes, `runsCount: { ge: 3 }` to drop one-off scores, `totalClaims: { gt: 0 }` for themes Step 2 can explain. These hide rows without changing any theme's figures, and `totalCount` counts only the matches.
+
+Present a table: theme title, `avgSentiment` (0–100), delta vs prior period, `totalMentions`, `runsCount`, `totalClaims` (how many quoted statements back the score — the size of the Step 2 list) with its positive / neutral / negative split (`positiveClaims`, `neutralClaims`, `negativeClaims`). Flag:
 
 - **Weakest themes** — lowest `avgSentiment` with meaningful volume (`totalMentions` ≥ 3). One-off scores on a single answer are anecdotes, not trends.
 - **Biggest movers** — largest delta either way.
+- **Mixed themes** — a high `avgSentiment` with a large `negativeClaims` share, or the reverse. The score judges each answer as a whole, so the claims show what is pulling against it; drill in with Step 2 and `polarities`.
 - **Unresolved themes** (`unresolved: true`) — the score is real but the theme registry hasn't described it yet; label them by `upstreamThemeId` and say the title is pending.
 
 If the list is empty: check `brandThemeSentimentCaptureEnabled` on the project. When it is off, say so and offer `aivis_update_project` to opt in; when it is on, explain capture starts on the next prompt runs and the prompt tracker may not be capturing yet — an empty list is a normal state, not a bug.
@@ -62,7 +65,7 @@ To read a claim in context, `aivis_get_prompt_run_details` with the claim's `aiV
 
 ## Step 3: Competitor comparison (optional)
 
-`aivis_get_theme_sentiment_matrix` with `brandIds` set to the brand and the competitor(s) returns every theme × brand cell in one call (`avgSentiment`, `totalMentions`, `runsCount`, `totalClaims`); a missing cell means that brand had no sentiment on the theme. Line the columns up by theme. Rows are the `themeLimit` themes with the most sentiment across those brands (default 50); if `truncated` is true, raise `themeLimit` (max 100), narrow `timeframe` or pass `topicId`. For period-over-period deltas per brand, fall back to repeating Step 1 for the competitor and matching by theme title. Call out themes where the competitor scores materially higher (≥ 10 points) with comparable volume — those are the positioning gaps. Drill into the competitor's claims on that theme with Step 2 to see what the AI credits them for.
+`aivis_get_theme_sentiment_matrix` with `brandIds` set to the brand and the competitor(s) returns every theme × brand cell in one call (`avgSentiment`, `totalMentions`, `runsCount`, `totalClaims` with its `positiveClaims` / `neutralClaims` / `negativeClaims` split); a missing cell means that brand had no sentiment on the theme. Line the columns up by theme. Rows are the `themeLimit` themes with the most sentiment across those brands (default 50); if `truncated` is true, raise `themeLimit` (max 80), narrow `timeframe` or pass `topicId`. For period-over-period deltas per brand, fall back to repeating Step 1 for the competitor and matching by theme title. Call out themes where the competitor scores materially higher (≥ 10 points) with comparable volume — those are the positioning gaps. Drill into the competitor's claims on that theme with Step 2 to see what the AI credits them for.
 
 ## Step 4: Deliverable
 

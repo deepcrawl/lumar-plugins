@@ -7,6 +7,8 @@ description: Drill into one URL's AI Visibility content evaluation — precision
 
 Produce a deep-dive report on one URL's content evaluation in AI Visibility: aggregated scores, the latest run's lifecycle, the LLM's reasoning, per-snippet precision evaluations, per-competitor uniqueness analysis, and brand mention/sentiment results. Also handles "re-evaluate this URL" requests.
 
+This skill covers one page. To rank or compare many pages ("which pages score worst on trust?"), use `aivis_list_evaluated_pages` with `orderField` and `orderDirection` — its `search` and `urls` arguments narrow the list server-side, so there is no need to page through every evaluated page. To find which pages' latest evaluation failed or is still running across a whole project, use `aivis_list_latest_page_runs` (one row per page; `includeScores: false` for lifecycle only) rather than paging through `aivis_list_page_runs`.
+
 ## Parameters
 
 - **url**: The URL to evaluate. Required, unless the user already has a `pageId` from another AI Visibility tool.
@@ -35,13 +37,13 @@ Page runs only exist for URLs that have been crawled. Two ways to check:
 - Offer to queue one via `aivis_trigger_page_run` (`projectId`, `url`). The mutation returns the run. If it errors saying the existing run is stuck, report that to the user and stop — retrying cannot clear it. If `alreadyInProgress` is true, nothing new was started and no further credit was committed (the run may be an automatic one, from a citation or SERP discovery, that the user never triggered) — an evaluation for this URL was already running and the returned run is that one; report it as in flight, not as newly queued.
 - Don't auto-loop on completion — give the user the new run id and tell them content evaluation takes a few minutes. Re-run this skill once the run completes.
 
-**If a run exists but `status: Failed`**, branch on `failureCode` and stop, quoting `failureReason` as the human-readable detail — never match on that text, which is prose and can be reworded. `CrawlRequestUnconfirmed` means the crawl request could not be confirmed — it may or may not have started, but nothing it produces will reach this run, so the page may have been crawled and a credit spent; escalate that one rather than offering a retry; `ProcessingExhaustedRetries` means it was retried to its limit; `ProcessingFailed` means the crawl itself failed, and `failureReason` carries why (page blocked by robots, 4xx/5xx, JS-rendered content that timed out). A run that failed before the code existed has `failureCode: null` and only `failureReason`.
+**If a run exists but `status: Failed`**, branch on `failureCode` and stop, quoting `failureReason` as the human-readable detail — never match on that text, which is prose and can be reworded. `CrawlRequestUnconfirmed` means the crawl request could not be confirmed — it may or may not have started, but nothing it produces will reach this run, so the page may have been crawled and a credit spent; escalate that one rather than offering a retry; `ProcessingExhaustedRetries` means it was retried to its limit; `ProcessingFailed` means the crawl itself failed, and `failureReason` carries why (page blocked by robots, 4xx/5xx, JS-rendered content that timed out). The next four mean the page was fetched but could not be scored: `PageBlocked` (the site refused, HTTP 401/403, often a bot challenge), `PageRateLimited` (HTTP 429) and `PageUnavailable` (another non-success status or a failed fetch) describe the site's answer — tell the user the page refused or could not be reached, so a manual re-trigger only helps once the site lets the crawler in; `NoScores` means the page loaded but the evaluation returned nothing, which is worth one manual retry. For all four, automatic re-evaluation waits for the project's freshness window. A `Completed` run created after these codes were introduced always has scores; an older one may be `Completed` with every score null, so treat that as a failed evaluation, not as a page that scored zero. A run that failed before the code existed has `failureCode: null` and only `failureReason`.
 
 ## Step 2: Aggregated scores (one-screen summary)
 
 Fire Step 2 + Step 3 in parallel — they're independent reads.
 
-1. `aivis_get_page_scores` (`projectId`, `brandId`, `url` or `pageId`, `timeframe`) — single-row response averaged across runs in the window. Pass `pageId` when a previous tool already returned the page; pass `url` when the user supplied one (it is canonicalised server-side, so any spelling resolves to the same page).
+1. `aivis_get_page_scores` (`projectId`, `brandId`, `url` or `pageId`, `timeframe`) — at most one row in `nodes`, averaged across runs in the window. Pass `pageId` when a previous tool already returned the page; pass `url` when the user supplied one (it is canonicalised server-side, so any spelling resolves to the same page).
 2. Report the scoreboard (0–100 where available):
    - **Overall**: `avgVisibilityIndex` (composite ranking blend; `avgVisibilityScore` is its deprecated alias)
    - **Content quality side**: `avgPrecisionScore`, `avgRecallScore`, `avgUniquenessScore`, `avgQualityScore` (page content quality — not the brand-visibility quality split), `avgTrustScore`
@@ -55,7 +57,8 @@ Fire Step 2 + Step 3 in parallel — they're independent reads.
 1. `aivis_list_page_runs` (`projectId`, `url`, `limit: 5`, `orderField: createdAt`, `orderDirection: DESC`). Compact view by default — already shows scores, lifecycle, freshness.
 2. Report:
    - Most recent run's `status`, `source` (Citation | Manual | SerpDiscovery), `createdAt`.
-   - Freshness signals: `pageFreshnessLastModifiedDate`, `pageFreshnessConfidenceLevel`, `pageFreshnessReasoning`, `contentIsOldForTrend` — these explain _why_ an `avgEvergreenHealthScore` might be low.
+   - Freshness signals: `pageFreshnessLastModifiedDate`, `pageFreshnessConfidenceLevel`, `pageFreshnessReasoning`, `contentIsOldForTrend`, `contentIsStaleForQdf` — these explain _why_ an `avgEvergreenHealthScore` might be low.
+   - `evergreenHealthScoreCoverage` (0-1) and `gscConnected`: a low coverage means part of the Evergreen Health Score could not be measured — when `gscConnected` is false, missing query metrics are an integration gap, not a content problem. Say so rather than calling the page weak.
    - Topic-trend signals: `topicTrendDetected`, `topicTrendStrength`, `topicTrendPriority` — useful for the user to decide whether this URL is on a rising or fading topic.
 3. If the user wants to dig deeper, take the latest run's `id` into Step 4.
 
@@ -67,14 +70,18 @@ What you get back, and how to use each:
 
 - **`intendedConcept`, `primaryPageIntent`, `userIntents`, `pageIntents`** — the LLM's read of what the page is about. Compare to the topics the project tracks.
 - **`coveredSubjects`, `missingAspects`, `topSemanticRecallRecommendations`** — gap analysis. Surface `missingAspects` as a concrete fix list.
+- **`recallBreadthScore` … `recallAuthorityScore`** (always returned) **and `weakestRecallDimension`** (`reasoning` section) — the five dimensions behind `recallScore`. Lead with the weakest: `breadth` means cover something missing, `depth` expand what is there, `coherence` reorganise, `completeness` add expected scope, `authority` add sources and expert detail.
+- **`limitingPrecisionScore`** — precision from each section's two weakest dimensions; stricter than `precisionScore`. In `contentPrecisionEvaluations[]`, use `limitingRelevanceClassification` to find the sections that are actually weak.
 - **`contentPrecisionEvaluations[]`** — per-snippet scoring with `text`, `precisionScore`, `relevanceClassification`, plus `contributionAnalysis` and `improvementRecommendations`. Report the 3 lowest-scoring snippets with their `text` + recommendation.
 - **`uniquenessEvaluations[]`** — per-competitor URL comparison: `competitorUrl`, `uniquenessScore`, `overlapScore`, `uniqueElements`, `overlappingElements`, `missingElements`, `explanation`, `suggestions`. Report the most overlap-heavy competitor with the `suggestions` text.
 - **`contentEvalsBrandMentions[]`** — per-model brand mention positions (so the user sees which AI engine ranks the page where).
 - **`brandSentimentResults[]`** — per-model `sentiment`, `authority`, `competitiveRanking`, `reasoning`, `recommendations`, `topics`. Best place to find _why_ a sentiment score is what it is.
-- **`gscQueryEvaluations[]`** — per-query relevance (only populated when GSC is attached). Each row has `question`, `score`, `assessment`, `suggestions`, `clicks`. Surface the bottom 3 by score as concrete content-update ideas.
+- **`gscQueryEvaluations[]`** — per-query relevance (only populated when GSC is attached). Each row has `question`, `score`, `assessment`, `suggestions`, `clicks`, and `source` (`gsc`, or `ai_prompt` / `ai_search_query` when the question came from the project's AI Visibility prompts). Surface the bottom 3 by score as concrete content-update ideas.
 - **`qdfQueryEvaluations[]`** — query-deserves-freshness rationales.
 - **`googleAiModeReferences[]`, `googleAiOverviewReferences[]`** — when Google AI Mode / AI Overview cite _other_ sources for the queries this URL targets, those references show up here. Useful for "who's beating us on these queries?"
 - **`googleAiModeTextBlocks`, `googleAiOverviewTextBlocks`** — the actual text blocks Google AI generated. Long strings — quote selectively.
+- **`citationCell`** with `brandInGoogleAiModeText` / `brandInGoogleAiOverviewText` — whether Google's AI answer to `naturalLanguageQuery` names the brand, cites its page, both or neither. `named_not_cited` means the page needs to become the best source; `cited_not_named` means the brand needs more presence in what others publish.
+- **`marketCategory`, `competitorBrands[]`, `competitorSearchQueries`** (`competitors` section) — the market and verified competitors the uniqueness comparison was built from. Use them to explain who `uniquenessEvaluations` compared against.
 
 If `response/too_large` fires, request fewer `sections` per call — one section at a time always fits for all but the most extreme pages.
 
