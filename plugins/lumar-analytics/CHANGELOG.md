@@ -5,6 +5,8 @@
 - In Claude Code the plugin now only connects the Lumar MCP server. The skills come from the server itself, which sends the ones your connection's toolsets can run and keeps them current with each server release. They are listed under the Lumar server's name, no longer as `lumar-analytics:<skill>`.
 - This needs Claude Code 2.1.331 or later with skills from MCP servers turned on. Where it is off, Claude reads the same skills as MCP resources when the server points it to one.
 - Cursor and Codex are unchanged: they keep loading the skills packaged with the plugin.
+- New skill: `account-member-admin` lets account Admins invite, remove and change the role of members, and change account-wide settings such as country, time zone, API callback and crawl proxy.
+- The skills now match Lumar MCP server 1.23.0. Nine were updated: crawl reports are reached straight from the project list, issue reports are ranked as the Lumar app ranks them, whole reports go to the CSV export instead of being paged, URL lookups tolerate small differences in how a URL is written, custom metric tests fail when the container fails on a test page, containers can be renamed and their defaults changed, Majestic backlink settings can be edited, discovered brand domains can be claimed, and page evaluations explain a broken Web Bot Auth signature.
 
 ## 0.5.0 — 2026-12-01
 

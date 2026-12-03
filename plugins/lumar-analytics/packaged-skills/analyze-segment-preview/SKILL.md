@@ -9,8 +9,8 @@ Count matching URLs using `analyze:read`. This workflow ends with a proposed fil
 
 ## Resolve the crawl
 
-1. Use the supplied crawl ID, or resolve the Analyze account and project with `lumar_get_me` and `analyze_list_projects`. For system admins, resolve the account with `lumar_search_accounts`.
-2. Use `analyze_list_crawls` with the target `projectId`, `status: "finished"`, and `limit: 1` to choose a recent finished crawl. Ask if the project is ambiguous.
+1. Use the supplied crawl ID, or resolve the project with `analyze_list_projects`, which picks the Analyze account when the user has only one and returns candidates otherwise. For system admins, resolve the account with `lumar_search_accounts`.
+2. Use the target project's `lastFinishedCrawl.id` from `analyze_list_projects` as the recent finished crawl; call `analyze_list_crawls` only when it is null or the user named another crawl. Ask if the project is ambiguous.
 3. For an existing segment, get its canonical `filter` from `analyze_list_segments` and preserve criteria the user did not ask to change.
 
 ## Build and preview the filter

@@ -16,17 +16,17 @@ Pull a Resource-Detail-style view of one URL: status, canonical, content metrics
 
 ## Step 0: Resolve account, project, and crawl
 
-1. `lumar_get_me` → Analyze-entitled account (system admins get no account list — resolve by name with `lumar_search_accounts`).
+1. Account: Omit `accountId` on `analyze_list_projects`: it picks the account when the user has only one Analyze account, and returns candidates to ask about when there are several. System admins have no default account — resolve it by name with `lumar_search_accounts`.
 2. `analyze_list_projects` (`query`) → project.
-3. `analyze_list_crawls` (`projectId`, `status: "finished"`, `limit: 5`) → latest finished crawl unless named.
+3. Crawl: use the project's `lastFinishedCrawl.id` from that same response as the `crawlId`, unless the user named a crawl. Call `analyze_list_crawls` only for an older crawl, and say so if `lastFinishedCrawl` is null (the project has never finished a crawl).
 
 ## Step 1: Identify the page
 
 `analyze_get_url_detail` accepts **either** `url` (the rendered absolute URL — resolved to its `urlDigest` server-side) **or** `urlId` (the `urlDigest` metric from a report row). Pass exactly one.
 
-- If the user gave a URL, pass it as `url` directly. Matching is exact — protocol, trailing slash, query string, and casing must match the crawled URL.
+- If the user gave a URL, pass it as `url` directly. An exact match wins; otherwise the one crawled page differing only by trailing slash, `http`/`https` or a missing scheme, `www.`, host letter case, percent-encoding in the path or a `#fragment` is used, and the response names it in `urlLookup` — tell the user which URL you read. The query string and path casing must still match.
 - If you already have a digest (e.g. chaining from `analyze_list_report_rows`), pass it as `urlId` — no lookup roundtrip needed.
-- On a `validation/url_not_found` error, the exact string wasn't in the crawl: find the crawled variant via `analyze_list_report_rows` (`reportTemplateCode: "all_pages"`, `filterRules: [{ metricCode: "url", predicate: "contains", value: <path> }]`) and retry, or tell the user the URL wasn't crawled (could be excluded by config, robots, or scope).
+- On a `validation/url_not_found` error, the crawl has no page at that URL in any of those forms. Read the error before retrying: `data.candidates` lists several crawled variants to choose from; `data.uncrawledUrl` means the crawl found the URL but did not crawl it (robots.txt, exclusions, limits; `data.restrictedReason` gives the reason when the crawl recorded one); `data.similarCrawledUrls` lists crawled pages that look like it — retry with one only if it is clearly the page meant. Otherwise tell the user the crawl did not reach the page, and offer a live check with `analyze_create_single_page_request` when the session has it. Don't guess more URLs from the site's pattern: guessed locale or pagination URLs are the most common cause of this error.
 
 ## Step 2: Pull the detail
 
@@ -84,7 +84,7 @@ When the user asked to see or inspect a URL, call `analyze_show_url` (`crawlId`,
 
 ## Common pitfalls
 
-- **`url` matching is exact** — a typo, missing trailing slash, or protocol mismatch yields `validation/url_not_found`, not a fuzzy match. Pass exactly one of `url` / `urlId`; supplying both (or neither) is a validation error.
+- **`url` matching tolerates only a trailing slash, `http`/`https` or a missing scheme, `www.`, host letter case, percent-encoding in the path or a `#fragment`** — a typo, another locale or a different query string yields `validation/url_not_found`, not a fuzzy match. Pass exactly one of `url` / `urlId`; supplying both (or neither) is a validation error.
 - **Datasource availability varies by module** — a project on the `Basic` / `SEO` module won't have accessibility audit data; `CrawlAccessibilityIssues` will return empty. Don't treat empty as broken.
 - **`CrawlSearchQueries` vs `CrawlSearchQueriesWithLandingPages`** — the WithLandingPages variant is what Core UI's ResourceDetail uses. Default to it.
 - **Stored HTML is opt-in crawl data** — its absence means the HTML container was not enabled or the attachment expired, not that the URL failed to crawl.

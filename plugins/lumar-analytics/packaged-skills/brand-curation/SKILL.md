@@ -62,7 +62,7 @@ When the user says "undo the merge" / "split <X> back out":
 When the user says "attribute citations from <domain> to <brand>" or "this domain belongs to us":
 
 1. Confirm the brand id via `aivis_list_brands` (use the `query` param to search by name).
-2. `aivis_create_brand_domain` (`brandId`, bare hostname — protocols and paths are rejected, optional `includeSubdomains: true` when the brand owns every subdomain). Manage existing domains via `aivis_list_brand_domains` / `aivis_update_brand_domain` / `aivis_delete_brand_domain`. Note: deleting the last domain on a primary brand is refused — the primary must stay anchored to at least one domain.
+2. `aivis_create_brand_domain` (`brandId`, bare hostname — protocols and paths are rejected, optional `includeSubdomains: true` when the brand owns every subdomain). Manage existing domains via `aivis_list_brand_domains` / `aivis_update_brand_domain` / `aivis_delete_brand_domain`. Adding a domain the brand already lists as discovered from citations (`domainSource` set) turns it into one you added — only added domains count as the brand's own sites. `aivis_update_brand_domain` does not do this: an updated discovered domain stays discovered. Note: deleting the last added domain on a primary brand is refused — the primary must keep at least one domain you added; discovered domains do not count and can always be deleted.
 
 ## Step 3: Verify the result
 

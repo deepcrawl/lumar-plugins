@@ -15,23 +15,22 @@ Produce a structured snapshot of a Lumar Analyze crawl: identity, total URLs, to
 
 ## Step 0: Resolve account, project, and crawl
 
-1. `lumar_get_me` → pick an Analyze-entitled account (ask if multiple). System admins (`isSystemAdmin: true`) get no account list — resolve the account by name with `lumar_search_accounts` or use a known `accountId`.
-2. `analyze_list_projects` with `query` filtering by the user-supplied name/domain. If multiple match, ask. Never silently pick.
-3. `analyze_list_crawls` (`projectId`, `status: "finished"`, `limit: 5`). Pick the most recent finished crawl unless the user named a specific one. Note the `crawlId` and the project's `coreUIUrl` for the deliverable.
+1. `analyze_list_projects` with `query` filtering by the user-supplied name/domain. Omit `accountId`: the tool picks the account when the user has only one Analyze account, and returns candidates to ask about when there are several. System admins have no default account — resolve it by name with `lumar_search_accounts` or use a known `accountId`. If multiple projects match, ask. Never silently pick.
+2. Take the crawl from the same response: use the project's `lastFinishedCrawl.id` from that same response as the `crawlId`, unless the user named a crawl. Call `analyze_list_crawls` only for an older crawl, and say so if `lastFinishedCrawl` is null (the project has never finished a crawl). Note the `crawlId` and the project's `coreUIUrl` for the deliverable.
 
 ## Step 1: Headline numbers and category snapshot
 
 Issue Step 1 + Step 2 in **parallel** — they're independent reads once `crawlId` is known. Step 3 depends on Step 1 unless the user named a category: the worst-scoring category comes from Step 1's `reportCategoriesSnapshot`, so only batch Step 3 in when the category is already known.
 
 1. `analyze_get_crawl_summary` (`crawlId`) — captures crawl metadata (URL count, status, run time), `reportCategoriesSnapshot` (per-category scores), and `crawlSegments` generation status.
-2. `analyze_list_reports` (`crawlId`, `issuesOnly: true`, `limit: 30`) — top issue reports across the crawl, sorted by total. Pass `segmentId` if scoping.
+2. `analyze_list_reports` (`crawlId`, `issuesOnly: true`, `limit: 30`) — the crawl's issue reports, ranked by total times weight as the Lumar app ranks them. Pass `segmentId` if scoping.
 3. `analyze_get_health_trend` (`projectId`, `reportCategoryCode`, optional `segmentId`, optional `limit` — default and max 30). Returns the most recent N trend points, newest first. If the user gave a category, use it. Otherwise pick the worst-scoring category from `reportCategoriesSnapshot` (it's the most useful trend to show). Fall back to a leaf code (e.g. `security`) if `all` returns an empty trend — the project doesn't aggregate at that level.
 
 ## Step 2: Synthesise
 
-The Step 1 report list arrives sorted by the selected `reportType` count (`basic` by default) descending; every row carries all four counts (`basic`/`added`/`removed`/`missing`). Bucket into:
+The Step 1 report list arrives ranked by the selected `reportType` count (`basic` by default) times the report's weight, biggest first; every row carries all four counts (`basic`/`added`/`removed`/`missing`). Bucket into:
 
-- **Top 5 issues** — highest non-zero totals.
+- **Top 5 issues** — the first five rows.
 - **Category leaders / laggards** — match each report's `reportTemplate.primaryReportCategoryCode` against `reportCategoriesSnapshot` and call out which category contributes the most issues.
 
 Trend: from `analyze_get_health_trend` output (newest point first), compute the newest score vs the oldest point in the returned window. Annotate direction and any single-bucket move ≥ 5 points.

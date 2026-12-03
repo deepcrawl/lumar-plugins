@@ -17,9 +17,9 @@ Filter and inspect URLs inside one Analyze report, then (optionally) create a tr
 
 ## Step 0: Resolve account, project, crawl, and report
 
-1. `lumar_get_me` → pick Analyze-entitled account and record `me.isServiceAccount` (ask if multiple; system admins get no account list — resolve by name with `lumar_search_accounts`).
+1. Account: Omit `accountId` on `analyze_list_projects`: it picks the account when the user has only one Analyze account, and returns candidates to ask about when there are several. System admins have no default account — resolve it by name with `lumar_search_accounts`. Call `lumar_get_me` only when the user wants a task created, to record `me.isServiceAccount`.
 2. `analyze_list_projects` (`query`) → pick project. Capture `projectId`.
-3. `analyze_list_crawls` (`projectId`, `status: "finished"`, `limit: 5`) → latest finished crawl unless named.
+3. Crawl: use the project's `lastFinishedCrawl.id` from that same response as the `crawlId`, unless the user named a crawl. Call `analyze_list_crawls` only for an older crawl, and say so if `lastFinishedCrawl` is null (the project has never finished a crawl).
 4. Resolve the **report template code**: if the user named a code, use it directly; otherwise `analyze_list_reports` (`crawlId`, `query: <user phrase>`, `limit: 10`) and ask if multiple match. Never silently pick.
 
 ## Step 1: Discover metrics before filtering
@@ -32,9 +32,9 @@ If the user gave filters in natural language, map them to `{metricCode, predicat
 
 `analyze_list_report_rows` (`crawlId`, `reportTemplateCode`, optional `segmentId`, optional `reportType`, `filterRules`, optional `sort`, `limit`). Use `filterOperator: "or"` only when the user explicitly asked for OR semantics — default is AND. For mixed AND/OR/NOT trees the flat shorthand can't express, pass a raw nested `filter` instead (mutually exclusive with `filterRules`).
 
-Rows are projected to the report template's `defaultMetrics` plus the identity keys `url`/`urlDigest` by default — the same columns the Core UI grid shows. If the analysis needs other columns (e.g. the metric you filtered or sorted on), pass `metrics: ["code1", "code2"]`, or `metrics: ["all"]` for every metric on the row. Default page size is 10; raise `limit` (max 100) only once a narrowing filter and/or column projection is in place.
+Rows are projected to the report template's `defaultMetrics` plus the identity keys `url`/`urlDigest` by default — the same columns the Core UI grid shows. If the analysis needs other columns (e.g. the metric you filtered or sorted on), pass `metrics: ["code1", "code2"]`, or `metrics: ["all"]` for every metric on the row. Default page size is 10; raise `limit` only once a narrowing filter and/or column projection is in place. The maximum is 100 with the default or `all` columns, and 1000 when `metrics` names specific columns.
 
-If `pagination.has_next_page` is true and the user asked for "all", pass `pagination.next_cursor` as `cursor` on the next `analyze_list_report_rows` call to continue paging — but warn first if the total looks large (> 500 rows); offer to export instead (suggest invoking the `analyze-export` skill).
+If the user wants the whole report, check its size first (`totalCount`). Up to 1000 rows, read it in one call with `metrics` naming only the columns needed and `limit` set to the total. Above that, do not page through it over the MCP: every page is a separate call, so it is slow and expensive. Download the CSV instead with the `analyze-export` skill (`analyze_export_report`, or `analyze_export_custom_report` for a custom report), with the same filters and the columns the user needs. The export tools need Analyze write access; in a read-only session, give the user the report's `coreUIUrl` to download it from the Lumar app. Replies carry `wholeReportAdvice` saying which route fits. For counts, sums or averages over the current crawl of a Crawl URLs report, use `analyze_explore_urls_aggregates`, which reads no rows; it does not cover the Added, Removed or Missing slices. Page with `pagination.next_cursor` only when the user needs a few more pages of rows in the conversation.
 
 ## Step 3: Surface patterns
 

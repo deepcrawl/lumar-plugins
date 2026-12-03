@@ -278,6 +278,10 @@ Module changes (`moduleCode` is fixed at creation) and `renderIdleDuration` are
 admin-only in the Lumar API and deliberately absent. Source _integration_ config —
 Google Search Console, GA4, Majestic, Adobe, log files — lives on
 separate entities: see the `analyze:external` / `analyze:admin` Google tools.
+Majestic backlink settings are read with `analyze_get_majestic_settings` and
+changed with `analyze_update_majestic_settings` (`analyze:admin`; refused while
+the project's crawl is running, and `maxRows` is capped by the account's
+Majestic allowance).
 Schedules are `analyze_create_schedule` / `analyze_update_schedule`, not project
 settings.
 
