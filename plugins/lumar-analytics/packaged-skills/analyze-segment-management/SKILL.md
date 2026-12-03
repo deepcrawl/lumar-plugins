@@ -27,7 +27,7 @@ Ask when multiple projects or segments match. Never silently update or delete a 
 
 For preview or create/update with criteria:
 
-1. Get a recent finished crawl via `analyze_list_crawls` (`projectId`, `status: "finished"`, `limit: 1`).
+1. Get a recent finished crawl from the project's `lastFinishedCrawl.id` in `analyze_list_projects` (call `analyze_list_crawls` with `status: "finished"`, `limit: 1` only when the project was not listed).
 2. Call `analyze_get_report_metadata` with `crawlId` and `reportTemplateCode: "all_pages"` to discover valid CrawlUrl metric codes and allowed predicates.
 3. Translate the user criteria into `filterRules` and `filterOperator`, or — when the logic mixes AND/OR/NOT in ways a flat list cannot express — a raw nested `filter`.
 4. If a metric or predicate is uncertain, show the likely interpretation and ask before writing.

@@ -157,6 +157,7 @@ Access still requires the MCP Server subscription addon on your Lumar account. P
 | `analyze-source-integrations`      | Configure Logz.io / Splunk log connections and project queries, or bind an Adobe Analytics report suite                                      |
 | `analyze-topic-configuration`      | Manage content relevance topic configurations — descriptions, keywords, thresholds, enable / disable                                         |
 | `sentiment-themes`                 | Explain theme-by-theme AI sentiment for a brand, with the exact statements and sources behind each score                                     |
+| `account-member-admin`             | Invite, remove, or change the role of account members, and change account-wide settings such as time zone or crawl proxy                   |
 
 ## MCP server
 

@@ -246,6 +246,14 @@ batch and spends every test URL twice. That tool is only for a generation
 requested with `runTestsAfterGeneration: false`, or to re-test one that already
 reached `Tested`.
 
+A generation reaches `Tested` only if the container ran cleanly on every test
+page. If it threw, returned output its schema rejects, or its test request
+failed, its results could not be read, or another container timed out there so
+it may not have run, on any page, the generation ends `Failed` instead, and `failureReason`
+lists each failing page with its error. A schema error names the metric, as in
+`"Price" (/price) must be number,null`: fix that metric's extraction and
+resubmit, or re-test.
+
 Pick test URLs that answer 200 directly. A test run does not follow redirects:
 on a URL that redirects the handler gets no page, so every metric comes back
 empty or zero and the test looks like it extracted nothing. Check `statusCode`
@@ -257,7 +265,8 @@ If you can write the extraction JavaScript yourself, skip the LLM run:
 place of `analyze_request_custom_metric_generation`, consumes no AI credits and
 does not need `account.aiFeaturesEnabled`. Everything else is the same
 generation, so the container stays editable in the dashboard wizard afterwards
-and the test loop is unchanged — submit, read the output, fix, resubmit.
+and the test loop is unchanged — submit, read the output and any
+`failureReason`, fix, resubmit.
 Submitting starts the test runs for you and leaves the generation in `Testing`
 (a generation with no test URLs is rejected unless you opt out), so do not call
 `analyze_run_custom_metric_generation_tests` next: it is rejected in that state,
@@ -312,3 +321,14 @@ string when parsing fails, since occasional non-JSON values do occur.
 `Integer`, or `IntegerArray` when `isList` is true. A `boolean` metric cannot
 be a list: the dashboard has no Boolean Array type, so the tools reject it.
 Use one boolean metric per value, or a `json` metric holding the array.
+
+## 9. Renaming a container or changing its defaults
+
+`analyze_update_custom_metric_container` (`analyze:write`, Editor role on the
+account that owns the container) changes a container's display name,
+description and default `containerParams`. Defaults reach every project the
+container is linked to from the next crawl, except parameters a project
+overrides through `analyze_update_custom_metric_container_project`. How the
+container runs (resource types, input type, AI use) comes from its uploaded
+version and is not editable here. Lumar's global extensions belong to Lumar,
+so editing one is refused.
