@@ -39,7 +39,7 @@ Present a table: theme title, `avgSentiment` (0–100), delta vs prior period, `
 - **Mixed themes** — a high `avgSentiment` with a large `negativeClaims` share, or the reverse. The score judges each answer as a whole, so the claims show what is pulling against it; drill in with Step 2 and `polarities`.
 - **Unresolved themes** (`unresolved: true`) — the score is real but the theme registry hasn't described it yet; label them by `upstreamThemeId` and say the title is pending.
 
-If the list is empty: check `brandThemeSentimentCaptureEnabled` on the project. When it is off, say so and offer `aivis_update_project` to opt in; when it is on, explain capture starts on the next prompt runs and the prompt tracker may not be capturing yet — an empty list is a normal state, not a bug.
+If the list is empty: check `brandThemeSentimentCaptureEnabled` on the project. It is on by default, so when it is off the project opted out: say so and offer `aivis_update_project` to turn it back on; when it is on, explain capture starts on the next prompt runs and the prompt tracker may not be capturing yet — an empty list is a normal state, not a bug.
 
 ## Step 2: Drill into a theme
 

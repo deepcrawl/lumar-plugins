@@ -11,7 +11,7 @@ Every write here needs the Admin role on the account, through `account:admin`. L
 
 1. Resolve the account with `lumar_get_me` (or `lumar_search_accounts` for staff).
 2. `account_list_members` lists each member's `userId`, email, `roleCode`, `apps` and project visibility `tags`. Filter with `roleCode` when looking for, say, the Admins. Pass `userId` to the other tools exactly as returned.
-3. People invited through SSO are not members until their first sign-in. `account_list_sso_invites` shows the invites sent.
+3. People invited through SSO are not members until their first sign-in. `account_list_sso_invites` shows the invites sent. Reading them needs the Admin role too.
 
 ## Add someone
 
@@ -38,6 +38,8 @@ Project visibility tags are a separate tool: `account_set_user_visibility_tags`.
 - `country` (two-letter code) and `timezone` (IANA name).
 - The default API callback: the URL Lumar calls when a crawl's reports are ready, for projects without their own. `apiCallbackHeaders` replaces the whole list, and header values are never read back, so ask the user for every header before changing it.
 - `customProxy`: the proxy the account's crawls go through. It must be a public address.
+
+Below the Admin role the callback URL, its headers and the proxy read as `null` even when they are set, because they can carry credentials. Do not tell such a user the setting is empty.
 
 Pass null to clear the callback, its headers or the proxy. Confirm the change with the user before calling.
 

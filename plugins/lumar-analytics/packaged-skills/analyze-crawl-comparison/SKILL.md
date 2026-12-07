@@ -6,9 +6,9 @@ description: Explain why a Lumar Analyze crawl's results changed from an earlier
 # Why did results change between crawls?
 
 A crawl's results depend on its settings snapshot: a copy of the project's
-crawl settings. Lumar records one when a crawl starts and another whenever the
-limits or crawl rate are changed while it runs. The tools return the last one
-recorded before the crawl finished or was cancelled. When two crawls disagree, rule a
+crawl settings. Lumar records one when a crawl is created and another whenever
+the limits or crawl rate are changed while it is queued or running. The tools
+return the crawl's latest one. When two crawls disagree, rule a
 settings change in or out first. It is one call, and it is the most common
 cause.
 
@@ -67,14 +67,17 @@ next crawl.
 
 ## Pitfalls
 
-- A crawl's snapshot is the last one recorded before it finished. If the
-  limits or crawl rate changed mid-crawl, it shows the final values, not the
-  ones the crawl started with, and there is no history of the change. Ask the
-  user, or check whether the crawl's URL count stopped short of its start limit.
-  The same re-snapshot also picks up `gaDateRange`, `minVisits` and
-  `crawlRobotsTxtNoindex` if they were edited during the crawl. The crawl never
-  read them, so a difference in those three is not a reason results differ.
-- A crawl that is still running shows the project's latest snapshot.
+- A crawl's snapshot is its latest one. If the limits or crawl rate changed
+  mid-crawl, it shows the final values, not the ones the crawl started with,
+  and there is no history of the change. Ask the user, or check whether the
+  crawl's URL count stopped short of its start limit.
+- In older crawls, a mid-crawl limit or rate change also copied `gaDateRange`,
+  `minVisits` and `crawlRobotsTxtNoindex` onto the snapshot if they were edited
+  during the crawl. The crawl never read them, so a difference in those three
+  is not a reason results differ.
+- A crawl that is still queued or running shows its own snapshot, not the
+  project's current settings. Most edits made since it was created apply from
+  the next crawl: `analyze_get_project_settings` shows them.
 - Very old crawls may have no snapshot (`not_found/crawl_settings`). Compare
   two newer crawls instead.
 - Some keys in a snapshot are not writable through `analyze_update_project`
