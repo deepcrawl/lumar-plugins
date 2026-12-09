@@ -8,7 +8,9 @@ description: How to inspect and edit a project's crawl settings over MCP — whi
 `analyze_update_project` covers the whole settings surface the Analyze
 "Edit crawl settings" wizard writes. Field names match the Lumar API's
 `UpdateProjectInput` exactly, and every field is optional — anything omitted is
-left untouched. Changes apply to the **next crawl**, not the current one.
+left untouched. Changes apply to the **next crawl**, not the current one. A
+crawl already queued keeps its settings too, apart from the allowlist below, so
+make the edit before starting a crawl.
 
 Requires the Editor role on the project's account, and the `analyze:admin`
 toolset. Step 1 below additionally needs `analyze:read`.

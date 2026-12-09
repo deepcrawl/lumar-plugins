@@ -24,7 +24,7 @@ Issue Step 1 + Step 2 in **parallel** — they're independent reads once `crawlI
 
 1. `analyze_get_crawl_summary` (`crawlId`) — captures crawl metadata (URL count, status, run time), `reportCategoriesSnapshot` (per-category scores), and `crawlSegments` generation status.
 2. `analyze_list_reports` (`crawlId`, `issuesOnly: true`, `limit: 30`) — the crawl's issue reports, ranked by total times weight as the Lumar app ranks them. Pass `segmentId` if scoping.
-3. `analyze_get_health_trend` (`projectId`, `reportCategoryCode`, optional `segmentId`, optional `limit` — default and max 30). Returns the most recent N trend points, newest first. If the user gave a category, use it. Otherwise pick the worst-scoring category from `reportCategoriesSnapshot` (it's the most useful trend to show). Fall back to a leaf code (e.g. `security`) if `all` returns an empty trend — the project doesn't aggregate at that level.
+3. `analyze_get_health_trend` (`projectId`, `reportCategoryCode`, optional `segmentId`, optional `limit` — default and max 30). To compare several categories, pass up to 10 codes in `reportCategoryCodes` in one call instead of one call each; the result lists `trends` by code. Returns the most recent N trend points, newest first. If the user gave a category, use it. Otherwise pick the worst-scoring category from `reportCategoriesSnapshot` (it's the most useful trend to show). Fall back to a leaf code (e.g. `security`) if `all` returns an empty trend — the project doesn't aggregate at that level.
 
 ## Step 2: Synthesise
 

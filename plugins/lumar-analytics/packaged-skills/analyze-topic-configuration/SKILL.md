@@ -25,4 +25,4 @@ Names allow 1–200 characters, descriptions 1–2000, and keywords 1–20 entri
 
 ## Verify and report
 
-Read the configurations again and verify each requested change. Report the topic name, ID, and changed settings. Enabled topics are snapshotted when a crawl starts: changes affect future crawls, while finished crawls retain their original topics and metrics. Start a new crawl only when requested.
+Read the configurations again and verify each requested change. Report the topic name, ID, and changed settings. Enabled topics are snapshotted when a crawl is created: changes affect crawls created afterwards, not one already queued, while finished crawls retain their original topics and metrics. Start a new crawl only when requested.
