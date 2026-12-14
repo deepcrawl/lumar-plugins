@@ -33,7 +33,11 @@ read). A field resent with the
 value already stored is not a change and is accepted, but spreading the whole
 `settings` block is still a trap: one stale or reformatted value in it fails the
 call mid-crawl with `validation/crawl_running` (its `data.disallowedSettings`
-names the offenders, `crawlTypes` included).
+names the offenders by their `analyze_update_project` argument names,
+`crawlTypes` included). `analyze_get_project_settings` returns the same split for
+the project under `duringCrawl`: `refused`, `appliesToRunningCrawl` and
+`appliesFromNextCrawl`. Check it before changing a setting while a crawl runs;
+on a stealth-mode project a crawl rate change waits for the next crawl.
 
 Settings with no value are **omitted** from `settings` rather than returned as
 null, so an absent key means "not set". Every key that is present is valid input
@@ -68,28 +72,28 @@ rather than writing a truncated list back, which would delete the rest.
 Every field description is prefixed with its wizard section, so you can locate a
 setting without guessing:
 
-| Section                 | What lives there                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `basic`                 | name, primaryDomain, industryCode, WCAG level/version, best practices                   |
-| `sources`               | crawlTypes, dataOnlyCrawlTypes, startUrls, sitemap discovery                            |
-| `limits`                | crawl rate (incl. advanced windows), level/page limits, auto-finalize, crawler location |
-| `scope-domain`          | includeSubdomains, includeHttpAndHttps, secondaryDomains                                |
-| `scope-urls`            | include/exclude URL patterns, urlSampling                                               |
-| `scope-resources`       | non-HTML, CSS, JS, images, invalid SSL                                                  |
-| `scope-links`           | which internal link types to follow, incl. links and hreflang found on 4xx pages        |
-| `scope-redirects`       | internal / external redirect following                                                  |
-| `scope-link-validation` | external link + rel validation, first-level disallowed/excluded                         |
-| `spider-js`             | renderer on/off, timeout, blocking, injected JS, flattening, cookies                    |
-| `spider-user-agent`     | userAgentCode, custom string/token, viewport                                            |
-| `spider-mobile`         | mobile site settings and mobile user agent/viewport                                     |
-| `spider-robots`         | robots overwrite, X-Robots, renderer robots mode                                        |
-| `spider-headers`        | customRequestHeaders, rendererCookies                                                   |
-| `spider-safeguard`      | failure-rate limit, threshold, lookback window                                          |
-| `spider-stealth`        | useStealthMode                                                                          |
-| `extraction`            | customExtractions                                                                       |
-| `test-settings`         | test site domain/auth, custom DNS, URL rewriting                                        |
-| `report-setup`          | API callback, crawl email alerts, compareToCrawl, excluded datasources                  |
-| `thresholds`            | title/description/HTML/link/thin-page/etc. report thresholds                            |
+| Section                 | What lives there                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `basic`                 | name, primaryDomain, industryCode, WCAG level/version, best practices                    |
+| `sources`               | crawlTypes, dataOnlyCrawlTypes, startUrls, sitemap discovery                             |
+| `limits`                | crawl rate (incl. advanced windows), level/page limits, auto-finalize, crawler location  |
+| `scope-domain`          | includeSubdomains, includeHttpAndHttps, secondaryDomains                                 |
+| `scope-urls`            | include/exclude URL patterns, urlSampling                                                |
+| `scope-resources`       | non-HTML, CSS, JS, images, invalid SSL                                                   |
+| `scope-links`           | which internal link types to follow, incl. links and hreflang found on 4xx pages         |
+| `scope-redirects`       | internal / external redirect following                                                   |
+| `scope-link-validation` | external link + rel validation, first-level disallowed/excluded                          |
+| `spider-js`             | renderer on/off, timeout, blocking, injected JS, flattening, cookies                     |
+| `spider-user-agent`     | userAgentCode, custom string/token, viewport                                             |
+| `spider-mobile`         | mobile site settings and mobile user agent/viewport                                      |
+| `spider-robots`         | robots overwrite, X-Robots, renderer robots mode                                         |
+| `spider-headers`        | applyCustomHeadersToNavigationRequestsOnly (header and cookie values are set in the app) |
+| `spider-safeguard`      | failure-rate limit, threshold, lookback window                                           |
+| `spider-stealth`        | useStealthMode                                                                           |
+| `extraction`            | customExtractions                                                                        |
+| `test-settings`         | test site domain/username, custom DNS, URL rewriting                                     |
+| `report-setup`          | API callback, crawl email alerts, compareToCrawl, excluded datasources                   |
+| `thresholds`            | title/description/HTML/link/thin-page/etc. report thresholds                             |
 
 ## Lists replace, they do not merge
 
@@ -97,9 +101,9 @@ Sending a list-valued field **overwrites the stored array**. To add one entry,
 read the current list and send it back with the new entry appended. Affected:
 `crawlTypes`, `dataOnlyCrawlTypes`, `startUrls`, `secondaryDomains`,
 `includeUrlPatterns`, `excludeUrlPatterns`, `urlSampling`,
-`customExtractions`, `customRequestHeaders`, `rendererCookies`,
+`customExtractions`,
 `rendererBlockCustom`, `rendererJsUrls`, `customDns`, `urlRewriteRules`,
-`urlRewriteQueryParameters`, `maximumCrawlRateAdvanced`, `apiCallbackHeaders`,
+`urlRewriteQueryParameters`, `maximumCrawlRateAdvanced`,
 `alertEmails`, `excludedDatasources`. Passing `[]` clears the list.
 
 Two of these bite harder than the rest:
@@ -175,32 +179,24 @@ returned as-is: it cannot be told apart from an ordinary one, and stripping quer
 strings would break managing real crawl seeds. Such a token is no more hidden here
 than in the Analyze app, so treat it as visible to anyone who can read the
 project. Tell the user to move those to test-site authentication or a custom request
-header instead, both of which are redacted.
+header, which they enter in the Lumar app and which are redacted on read.
 
-The consequence: you cannot append to one of these lists from a read alone,
-because writing the list back would blank the entries whose values you never
-saw. Ask the user for the full set (or send only the complete list you were
-given). Same rule as `testSitePassword`.
+## Credentials are entered in the Lumar app, never through MCP
 
-## Web Bot Auth signatures do not belong in customRequestHeaders
+No MCP tool accepts a credential. `analyze_update_project` has no field for the
+test-site password, custom request header values, renderer cookie values or
+API-callback header values, and Web Bot Auth signatures can be listed and deleted
+but not created or rotated here. When a user wants one set or changed, send them
+to the project's crawl settings (or the account's Web Bot Auth page) in the Lumar
+app. If they paste a secret into the conversation, do not use or repeat it.
 
-A `Signature` / `Signature-Input` / `Signature-Agent` header trio — the Web Bot
-Auth credential a platform such as Shopify issues so its edge admits Lumar's
-crawler instead of blocking it — has a dedicated home:
-`analyze_create_web_bot_auth_signature`, keyed per (account, domain).
-
-Setting it through `customRequestHeaders` still works and is still validated
-against the signer's key directory on save and at crawl start, so a bad trio is
-rejected either way. But that path is per-project rather than per-account, is
-invisible to the emails that warn account admins before a signature expires, and
-its values cannot be read back to check what is set. If a user asks to add these
-headers to a project, point them at the signature store instead.
-
-Two consequences if a project already has one in `customRequestHeaders`:
-changing `primaryDomain` re-validates the trio against the new host and will
-reject an otherwise untouched header set, and any `customRequestHeaders` write
-re-validates it too — so an unrelated header edit can fail on an expired
-signature you did not touch.
+`analyze_list_web_bot_auth_signatures` shows each signature's domain and
+validity, and `analyze_delete_web_bot_auth_signature` removes one (the fix for a
+signature that is invalid for a domain Lumar should crawl unsigned). A
+`Signature` / `Signature-Input` / `Signature-Agent` header trio belongs in the
+account's signature store rather than a project's custom request headers: the
+store is per account and domain, and the emails that warn account admins before a
+signature expires cover only it.
 
 ## Unsetting a value
 
@@ -217,9 +213,6 @@ boolean toggles) have nothing to clear — write the value you want.
 
 - `urlSampling[].samplePercentage` is a **fraction, not a percent**: `1` = 100%,
   `0.1` = 10%. (`failureRateThreshold`, confusingly, IS a percent, 0-100.)
-- `testSitePassword` is write-only. It never comes back from a read, and sending
-  an empty string silently drops test-site auth, so the next crawl fails to
-  authenticate.
 
 ## Applying one change to a whole account
 
@@ -281,9 +274,9 @@ admin-only in the Lumar API and deliberately absent. Source _integration_ config
 Google Search Console, GA4, Majestic, Adobe, log files — lives on
 separate entities: see the `analyze:external` / `analyze:admin` Google tools.
 Majestic backlink settings are read with `analyze_get_majestic_settings` and
-changed with `analyze_update_majestic_settings` (`analyze:admin`; refused while
-the project's crawl is running, and `maxRows` is capped by the account's
-Majestic allowance).
+changed with `analyze_update_majestic_settings` (`analyze:admin`). You can
+update them while a crawl is running or paused. The next crawl uses the new
+settings. Keep `maxRows` within the account's Majestic allowance.
 Schedules are `analyze_create_schedule` / `analyze_update_schedule`, not project
 settings.
 
