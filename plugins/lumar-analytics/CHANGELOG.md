@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — 2026-12-14
+
+- The skills now match Lumar MCP server 1.25.0. Four were updated.
+- `analyze-project-settings` and `analyze-source-integrations`: credentials are entered in the Lumar app, never through an assistant. That covers test-site passwords, custom request header and cookie values, API callback header values, Web Bot Auth signatures, Logz.io tokens and Splunk passwords. If you paste one into a conversation, the assistant does not use it.
+- `analyze-project-settings`: project settings now say which changes a running crawl refuses, which it picks up and which wait for the next crawl. Majestic settings can be changed while a crawl runs.
+- `prompt-investigation`: start from a page to find every prompt and answer that cites it, under any spelling of its URL, and read every sentiment claim an answer made about your brand.
+- `account-member-admin`: API callback header values are set in the Lumar app.
+
 ## 0.6.0 — 2026-12-03
 
 - In Claude Code the plugin now only connects the Lumar MCP server. The skills come from the server itself, which sends the ones your connection's toolsets can run and keeps them current with each server release. They are listed under the Lumar server's name, no longer as `lumar-analytics:<skill>`.

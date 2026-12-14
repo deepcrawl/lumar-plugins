@@ -20,13 +20,14 @@ This skill uses **Lumar MCP tools** exclusively. All tool references below (`lum
 ## Step 0: Resolve account, project, and prompt
 
 1. `lumar_get_me` → pick AI-Visibility-entitled account. (System admins get no account list — resolve by name with `lumar_search_accounts`.)
-2. `aivis_list_projects` → pick the project and note its primary brand. (`aivis_list_prompts` needs both `projectId` and `brandId`, so resolve these first.)
+2. `aivis_list_projects` → pick the project and note its primary brand. (`aivis_list_prompts` needs `projectId`; its metrics describe the project's own brand unless you pass another `brandId`.)
 3. If the user asked about branded vs unbranded performance, call `aivis_list_prompts` twice with `branded: true` and `branded: false` and compare: branded prompts name the brand, unbranded ones are category questions.
 4. If the user named a prompt by text, call `aivis_list_prompts` with `query` set to that text. If multiple prompts match, present a disambiguation list and ask. Never silently pick.
+5. If the user started from a page ("which prompts cite this URL?"), call `aivis_list_prompts` with `citedUrl` set to it and no `brandId`: that returns every prompt whose answers cite the page, under any spelling and whoever published it. Then pass the same `citedUrl` to `aivis_list_prompt_runs` in Step 1 to keep only the answers that cited it.
 
 ## Step 1: Pull the run set
 
-`aivis_list_prompt_runs` with `promptId` + the primary `brandId` over `timeframe`. There is no provider parameter — each run row carries its provider, so filter client-side if the user asked for one provider. For a per-provider metric rollup of this prompt without walking runs, `aivis_list_prompt_provider_visibility` (`projectId` + `brandId` + `query` on the prompt text) returns one row per provider with presence rate, quality score, and visibility index.
+`aivis_list_prompt_runs` with `promptId` + the primary `brandId` over `timeframe`. When the investigation started from a page, pass `citedUrl` and leave `brandId` out instead: with a `brandId`, only citations that brand published count. There is no provider parameter — each run row carries its provider, so filter client-side if the user asked for one provider. For a per-provider metric rollup of this prompt without walking runs, `aivis_list_prompt_provider_visibility` (`projectId` + `brandId` + `query` on the prompt text) returns one row per provider with presence rate, quality score, and visibility index.
 
 Build a one-line summary per run:
 
@@ -42,6 +43,7 @@ For each focused run, call `aivis_get_prompt_run_details` (`promptRunId` + `bran
 - **Search queries** the provider issued (if available — Perplexity, Google AI Overviews, and recent ChatGPT runs expose these via the `searchQueries` field).
 - **Citations** (`brandCitations`) — list of URLs the answer cited, with their attributed brand if any.
 - **Mentions** (`brandMentions`) — brand names mentioned inline, with quality score.
+- **Sentiment claims** (`sentimentClaims`) — every statement the answer made about the brand, across all themes, in answer order: the verbatim `quote`, its `polarity` and the theme (`themeTitle`) it counts towards. Empty for answers scored before claims were recorded.
 - **Other brand citations** (`otherBrandCitations`) — citations to brands tracked on the project that aren't the primary brand. This is the competitive view: who is the AI recommending instead?
 - **Component scores** — citation quality and brand-mention quality the run contributed.
 

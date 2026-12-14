@@ -36,7 +36,7 @@ Project visibility tags are a separate tool: `account_set_user_visibility_tags`.
 `account_get_settings` reads the settings `account_update_settings` changes:
 
 - `country` (two-letter code) and `timezone` (IANA name).
-- The default API callback: the URL Lumar calls when a crawl's reports are ready, for projects without their own. `apiCallbackHeaders` replaces the whole list, and header values are never read back, so ask the user for every header before changing it.
+- The default API callback: the URL Lumar calls when a crawl's reports are ready, for projects without their own. Callback header values are credentials: they are set in the Lumar app, never through MCP, and are never read back. `clearApiCallbackHeaders: true` removes them all, and moving the callback URL to another origin while headers exist is refused unless they are cleared.
 - `customProxy`: the proxy the account's crawls go through. It must be a public address.
 
 Below the Admin role the callback URL, its headers and the proxy read as `null` even when they are set, because they can carry credentials. Do not tell such a user the setting is empty.
