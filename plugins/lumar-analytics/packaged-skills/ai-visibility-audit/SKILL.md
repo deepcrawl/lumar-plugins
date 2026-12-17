@@ -44,6 +44,7 @@ For each, give the delta vs previous period (↑/↓ with absolute and relative 
    - **Strong topics** — top 5 by visibility index
    - **Weak topics** — bottom 5 by visibility index, excluding any with zero runs
    - **Coverage gaps** — topics with 0 mention runs or presence rate below a meaningful threshold (e.g. < 5 %)
+   - **Contested topics** — topics whose `presenceRateLeader` is a competitor; its `gap` is how many percentage points of Presence Rate the primary brand trails by. Read the leader's `promptRunCount` before calling it a threat: a leader tracked on only a handful of the topic's runs is not yet an established one.
 
 For weak topics and coverage gaps, surface 1–2 example prompts via `aivis_list_prompts` (`projectId` + primary `brandId` + `topicId`, `limit: 2`). Issue all the per-topic calls **in parallel as one batch** — they're independent.
 

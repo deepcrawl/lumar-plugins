@@ -27,9 +27,11 @@ This skill uses **Lumar MCP tools** exclusively. All tool references below (`lum
 
 ## Step 1: Leaderboard
 
-`aivis_get_top_brands` (`projectId` + primary `brandId` as the focus brand) over `timeframe`. When the user named competitors, pass their raw IDs as `includeBrandIds` with `brandLimit` set to the number of rows wanted, so each one appears at its real rank even when it ranks low. Brands are ranked by `avgVisibilityIndex`; each also carries `avgPresenceRate` and `avgQualityScore`. Build a single table:
+`aivis_get_top_brands` (`projectId` + primary `brandId` as the focus brand) over `timeframe`. When the user named competitors, pass their raw IDs as `includeBrandIds` with `brandLimit` set to the number of rows wanted, so each one appears at its real rank even when it ranks low. Brands are ranked by `avgVisibilityIndex`; each also carries `avgPresenceRate`, `avgQualityScore` and `promptRunCount`, the runs its presence rate and visibility index are counted over (runs since it first appeared in an AI answer, or every run for an `Own` brand). Build a single table:
 
-| Rank | Brand | Visibility index | Presence rate | Quality score | Δ vs prior period |
+| Rank | Brand | Visibility index | Presence rate | Quality score | Runs | Δ vs prior period |
+
+Flag a competitor whose `promptRunCount` is far below the primary brand's: it was first seen recently, so its rates rest on few runs and can swing from one period to the next.
 
 For the Δ column, the tool has no comparison parameter — call it a second time with the equivalent prior window and diff the two result sets.
 
@@ -47,6 +49,8 @@ For each topic returned by `aivis_list_topics` (primary brand), pull the same me
    - Cells: visibility index (`avgVisibilityIndex`)
 
 3. Shortlisting a large project: matrixing every topic is expensive, so narrow the row set first with one call — `aivis_list_topics` with `sortBy: "mentionShareOfVoice", sortDirection: "ASC"` and `brandTypes: ["Own", "Competitor"]`. Then matrix only the shortlisted topics through step 1.
+
+   Each row also carries `presenceRateLeader`, the topic's leading brand by Presence Rate with its own `gap` in percentage points. It measures reach (in how many of its runs a brand was mentioned or cited) rather than share, and unlike `mentionShareOfVoiceLeader` a brand that was only cited can lead it, so the two leaders can differ on the same topic.
 
    This sorts on the primary brand's own share, **not** on the `gap` each row carries, so the order alone is not a priority list: a topic where the primary holds 10% against a 10% leader (gap 0) sorts ahead of one where it holds 20% against an 80% leader (gap −60). Take a generous slice — several pages — and rank it yourself by the most negative `gap`. Topics with no measurement in the window sort last in either direction.
 
@@ -97,5 +101,5 @@ Write the benchmark as a markdown report with:
 ## Common pitfalls
 
 - **Comparing brands across projects**: AI Visibility brands belong to a project. If a competitor is tracked under a different project, you can't compare them directly — point that out instead of returning a misleading table.
-- **Tiny sample sizes**: in short windows, a competitor with 1 winning run on a topic can look like a "leader" when it's noise. Filter topic-level comparisons to those with `totalRuns >= 5` for stability.
+- **Tiny sample sizes**: in short windows, a competitor with 1 winning run on a topic can look like a "leader" when it's noise. First skip topics with `totalRuns < 5` altogether. On the rest, read each topic leader's `promptRunCount`, the topic runs it is tracked for, and treat a leader with fewer than 5 as unproven. Brands carry the same `promptRunCount` in the leaderboard, and `aivis_list_brands` can filter on it (e.g. `promptRunCount: { ge: 20 }`) to leave out brands first seen too recently to compare.
 - **Domain attribution**: a brand only gets credit for citations to domains attached to it. If the user is surprised a competitor's citations are low, check whether their domains are fully attached via `aivis_list_brand_domains`.
