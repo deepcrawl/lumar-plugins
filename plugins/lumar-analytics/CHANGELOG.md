@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.2 — 2026-12-17
+
+- The skills now match Lumar MCP server 1.26.0. Six were updated.
+- `competitor-benchmark` and `ai-visibility-audit`: brand tables show how many runs each brand's figures rest on, so a competitor first seen recently is flagged instead of read as a leader. Topics name their leading brand by Presence Rate, and topics a competitor leads are reported as contested.
+- `prompt-investigation`: explains how an answer was scored. Where an answer is scored per brand, it reports each brand's score for the whole answer with its six components, and lists mentions the answer left unscored.
+- `analyze-run-crawl`: says why a paused crawl paused, for example because a credit pool ran out.
+- `analyze-report-deep-dive`: when a page of report rows is too large to return, it halves the page size and carries on.
+- `analyze-custom-metrics`: a custom report's Added, Removed and Missing views skip its saved filter, in the rows and in the CSV export alike.
+
 ## 0.6.1 — 2026-12-14
 
 - The skills now match Lumar MCP server 1.25.0. Four were updated.

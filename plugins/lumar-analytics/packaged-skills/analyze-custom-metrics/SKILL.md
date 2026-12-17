@@ -225,8 +225,9 @@ against the standard catalog and fail on it. Use the numeric `id` with
 `analyze_list_custom_report_rows`, and when you need metric metadata, call
 `analyze_get_report_metadata` on the template's `basedOnReportTemplateCode`.
 
-The template's own saved filter always applies; anything you pass in
-`filterRules` narrows further on top of it.
+On the `Basic` view the template's own saved filter applies, and anything you
+pass in `filterRules` narrows further on top of it. The `Added`, `Removed` and
+`Missing` views skip the saved filter, in the rows and in the CSV export alike.
 
 ## 8. Creating one
 

@@ -59,6 +59,8 @@ Tell the user:
 
 Return the crawl id, new status, and `coreUIUrl`. Include `pauseReason` after pausing and `stopRequestedAt` after stopping.
 
+When reporting on a paused crawl, explain why it paused: a `Paused` crawl gives its reason in `pauseReason` (`CreditLimit` means a credit pool ran out).
+
 ## Watching for completion
 
 If the user explicitly asks "let me know when it's done" within the same conversation:
